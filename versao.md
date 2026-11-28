@@ -4,6 +4,19 @@
 
 ---
 
+## v4.35.0 — 28 Nov 2026
+
+### 🔒 CSP: `script-src` sem `'unsafe-inline'`
+
+- **Um XSS que escape ao `escapeHTML()` já não corre.** Até aqui o CSP aceitava qualquer JavaScript inline, por isso um `onerror="…"` injetado (como o da 4.34.1) corria. Agora o browser bloqueia-o.
+- **Os 3 `<script>` inline** são autorizados pelo SHA-256 do conteúdo, no `<meta>` do CSP. Novo `scripts/csp-hashes.js`: verifica os hashes (no CI) e, com `--atualizar`, reescreve-os depois de mudar um script.
+- **Fim dos handlers inline:** os 73 `onclick`, 3 `onchange` e 20 `onmouseover`/`onmouseout` foram trocados por `data-acao="função"` (com `data-arg`, `data-args` ou `data-com-evento`) e um único ouvinte, `executarAcao`. Os efeitos de hover dos gráficos passam a CSS (`.barra-hover`, `.erro-segmento`, `.erro-cartao`). Os detalhes dos gráficos, que eram funções anónimas dentro de cada `onclick`, passam a funções com nome (`abrirDetalheHora`, `abrirDetalheDia`, …). Os argumentos são dados, nunca código.
+- **`style-src` mantém `'unsafe-inline'`:** há ~490 `style=""` inline, muitos com valores calculados nos gráficos. CSS injetado não corre JavaScript.
+- Nada muda para quem usa a app.
+- **Testes:** `e2e/csp.e2e.js` (sem `'unsafe-inline'`, um `onerror` injetado não corre, nenhum handler inline no código, cada `data-acao` aponta para uma função existente); seletores dos testes passam a `data-acao`.
+
+---
+
 ## v4.34.2 — 28 Nov 2026
 
 ### 🔒 Segurança: jsPDF atualizado

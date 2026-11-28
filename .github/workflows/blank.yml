@@ -40,6 +40,11 @@ jobs:
       - name: Check inline <script> syntax (index.html)
         run: node scripts/check-js-syntax.js
 
+      # O CSP só deixa correr os <script> inline cujo hash está no <meta>
+      # (sem 'unsafe-inline', v4.35.0). Hash desatualizado = app parada.
+      - name: Check CSP hashes (index.html)
+        run: node scripts/csp-hashes.js
+
       - name: Check syntax (sw.js, version.js, scripts/)
         run: |
           node --check sw.js

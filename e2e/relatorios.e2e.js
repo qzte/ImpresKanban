@@ -19,7 +19,7 @@ after(async () => {
 
 async function pedirBriefingMensal(page) {
     await page.click('#mainTabRelatorios');
-    await page.click('button[onclick="selecionarPeriodoMensal(\'atual\')"]');
+    await page.click('button[data-acao="selecionarPeriodoMensal"][data-arg="atual"]');
     await page.waitForFunction(() => !document.getElementById('btnGerarMensal').disabled);
 }
 
