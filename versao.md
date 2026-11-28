@@ -4,6 +4,16 @@
 
 ---
 
+## v4.34.2 — 28 Nov 2026
+
+### 🔒 Segurança: jsPDF atualizado
+
+- **jsPDF 2.5.1 → 4.2.1.** A 2.5.1 tem falhas conhecidas: bloqueio por expressão regular em `addImage` (CVE-2025-29907), bloqueio com PNG manipulado (CVE-2025-57810) e leitura de ficheiros locais na versão Node (CVE-2025-68428). A app não usava as partes afetadas, mas fica sem bibliotecas com CVEs conhecidas.
+- **jspdf-autotable 3.5.31 → 5.0.9**, a versão compatível com o jsPDF 4. As tabelas dos relatórios usam a mesma API; nada muda para quem usa a app.
+- Continuam no cdnjs: URLs e SRI em `CDN_LIBS`, `sw.js` e fixtures e2e atualizados (bytes confirmados iguais aos do npm).
+
+---
+
 ## v4.34.1 — 28 Nov 2026
 
 ### 🔒 Segurança
