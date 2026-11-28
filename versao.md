@@ -4,6 +4,18 @@
 
 ---
 
+## v4.36.0 — 28 Nov 2026
+
+### 🔒 CSP: `style-src` também sem `'unsafe-inline'`
+
+- **CSS injetado deixa de pegar:** um `<style>` ou um `style="…"` que entre por HTML injetado é recusado pelo browser.
+- **O `<style>` da página** é autorizado pelo SHA-256 do conteúdo, como os scripts. `scripts/csp-hashes.js` passa a tratar `script-src` e `style-src` (o número da versão no cabeçalho do `<style>` também muda o hash: correr `--atualizar` a cada versão).
+- **Os 494 `style="…"`** passam a `data-estilo="…"`, com o mesmo conteúdo. Um script novo no `<head>` aplica-os pelo CSSOM (`el.style.cssText`), que o CSP permite: no HTML da página antes de qualquer pintura, e no HTML inserido por `innerHTML`/`outerHTML`/`insertAdjacentHTML` na própria chamada (um `el.style.x = …` feito a seguir continua a ganhar, como antes). Recusa `url()`, `expression()`, `image-set()`, `@import` e `\`.
+- **Nada muda à vista:** 13 vistas (Registos, Batch, Histórico, os 3 dashboards, modal de detalhe, Relatórios, Gestão dos Dados) comparadas antes/depois — iguais pixel a pixel.
+- **Testes:** `e2e/csp.e2e.js` (`style-src` sem `'unsafe-inline'`; `style=""` e `<style>` injetados não pegam; `data-estilo` aplica-se na hora e recusa `url()`; nenhum `style=""` no código).
+
+---
+
 ## v4.35.0 — 28 Nov 2026
 
 ### 🔒 CSP: `script-src` sem `'unsafe-inline'`

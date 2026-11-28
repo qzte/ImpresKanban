@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Hashes dos <script> inline no Content-Security-Policy de index.html (v4.35.0).
+// Hashes dos <script> e <style> inline no Content-Security-Policy de index.html.
 //
-// O CSP deixou de ter 'unsafe-inline' em script-src: o browser só corre um
-// <script> inline se o SHA-256 do seu conteúdo estiver em script-src. Qualquer
-// alteração a um <script> inline muda o hash, por isso:
+// O CSP não tem 'unsafe-inline' em script-src (v4.35.0) nem em style-src
+// (v4.36.0): o browser só usa um <script> ou <style> inline se o SHA-256 do
+// seu conteúdo estiver na diretiva. Qualquer alteração a um deles muda o
+// hash — incluindo o número da versão no cabeçalho do <style> —, por isso:
 //
-//   node scripts/csp-hashes.js            verifica (o CI corre isto; falha se divergir)
+//   node scripts/csp-hashes.js              verifica (o CI corre isto; falha se divergir)
 //   node scripts/csp-hashes.js --atualizar  reescreve os hashes no <meta> do CSP
 //
-// Sem isto, esquecer de atualizar o hash deixava a app inteira parada (o
-// browser recusava o script principal) — o e2e também o apanha, como violação
-// de CSP, mas este erro diz logo o que fazer.
+// Sem isto, esquecer de atualizar um hash deixava a app parada (script
+// recusado) ou sem estilos (<style> recusado). O e2e também o apanha, como
+// violação de CSP, mas este erro diz logo o que fazer.
 
 const fs = require('fs');
 const path = require('path');
@@ -19,51 +20,68 @@ const { extrairScriptsInline } = require('./lib/extract-scripts.js');
 
 const INDEX_HTML = path.join(__dirname, '..', 'index.html');
 
-function hashesEsperados(html) {
-    return extrairScriptsInline(html).map(codigo =>
-        `'sha256-${crypto.createHash('sha256').update(codigo, 'utf8').digest('base64')}'`);
+// Mesmas defesas que extrairScriptsInline: só tags no início de linha, sem atributos
+function extrairStylesInline(html) {
+    return [...html.matchAll(/^[ \t]*<style>([\s\S]*?)<\/style>/gm)].map(m => m[1]);
 }
 
-// A linha "script-src ...;" dentro do <meta http-equiv="Content-Security-Policy">
-const REGEX_SCRIPT_SRC = /(<meta http-equiv="Content-Security-Policy" content="[^"]*?script-src )([^;"]*)(;)/;
+const sha256 = codigo => `'sha256-${crypto.createHash('sha256').update(codigo, 'utf8').digest('base64')}'`;
+
+const DIRETIVAS = [
+    { nome: 'script-src', blocos: html => extrairScriptsInline(html), tag: '<script>' },
+    { nome: 'style-src', blocos: extrairStylesInline, tag: '<style>' },
+];
+
+function regexDiretiva(nome) {
+    // A linha "<nome> ...;" dentro do <meta http-equiv="Content-Security-Policy">
+    return new RegExp(`(<meta http-equiv="Content-Security-Policy" content="[^"]*?${nome} )([^;"]*)(;)`);
+}
 
 function main() {
     const atualizar = process.argv.includes('--atualizar');
-    const html = fs.readFileSync(INDEX_HTML, 'utf8');
-    const esperados = hashesEsperados(html);
-    if (esperados.length === 0) {
-        console.error('❌ Nenhum <script> inline encontrado em index.html — extração falhou?');
-        process.exit(1);
+    let html = fs.readFileSync(INDEX_HTML, 'utf8');
+    let falhou = false;
+    let mudou = false;
+
+    for (const { nome, blocos, tag } of DIRETIVAS) {
+        const esperados = blocos(html).map(sha256);
+        if (esperados.length === 0) {
+            console.error(`❌ Nenhum ${tag} inline encontrado em index.html — extração falhou?`);
+            process.exit(1);
+        }
+        const regex = regexDiretiva(nome);
+        const m = regex.exec(html);
+        if (!m) {
+            console.error(`❌ Não encontrei ${nome} no <meta> do Content-Security-Policy de index.html`);
+            process.exit(1);
+        }
+        const fontes = m[2].trim().split(/\s+/);
+        if (fontes.includes("'unsafe-inline'")) {
+            console.error(`❌ ${nome} voltou a ter 'unsafe-inline' — use os hashes (ver este ficheiro).`);
+            process.exit(1);
+        }
+        const atuais = fontes.filter(f => f.startsWith("'sha256-"));
+        const certo = atuais.length === esperados.length && esperados.every(h => atuais.includes(h));
+
+        if (certo) {
+            console.log(`✅ CSP: os ${esperados.length} ${tag} inline de index.html têm o hash certo em ${nome}`);
+        } else if (atualizar) {
+            const outras = fontes.filter(f => !f.startsWith("'sha256-") && f !== "'self'");
+            html = html.replace(regex, `$1${["'self'", ...esperados, ...outras].join(' ')}$3`);
+            mudou = true;
+            console.log(`✅ CSP: hashes de ${esperados.length} ${tag} inline atualizados em ${nome}`);
+        } else {
+            falhou = true;
+            console.error(`❌ CSP: os hashes dos ${tag} inline em ${nome} não correspondem ao código.`);
+        }
     }
 
-    const m = REGEX_SCRIPT_SRC.exec(html);
-    if (!m) {
-        console.error('❌ Não encontrei script-src no <meta> do Content-Security-Policy de index.html');
-        process.exit(1);
-    }
-    const fontes = m[2].trim().split(/\s+/);
-    if (fontes.includes("'unsafe-inline'")) {
-        console.error("❌ script-src voltou a ter 'unsafe-inline' — use os hashes (ver este ficheiro).");
-        process.exit(1);
-    }
-    const atuais = fontes.filter(f => f.startsWith("'sha256-"));
-    const certo = atuais.length === esperados.length && esperados.every(h => atuais.includes(h));
-
-    if (certo) {
-        console.log(`✅ CSP: os ${esperados.length} <script> inline de index.html têm o hash certo em script-src`);
-        return;
-    }
-    if (!atualizar) {
-        console.error('❌ CSP: os hashes dos <script> inline em script-src não correspondem ao código.');
-        console.error('   O browser ia recusar o script e a app não arrancava.');
+    if (mudou) fs.writeFileSync(INDEX_HTML, html);
+    if (falhou) {
+        console.error('   O browser ia recusar esse bloco (app parada ou sem estilos).');
         console.error('   Corra: node scripts/csp-hashes.js --atualizar');
         process.exit(1);
     }
-
-    const outras = fontes.filter(f => !f.startsWith("'sha256-") && f !== "'self'");
-    const novo = ["'self'", ...esperados, ...outras].join(' ');
-    fs.writeFileSync(INDEX_HTML, html.replace(REGEX_SCRIPT_SRC, `$1${novo}$3`));
-    console.log(`✅ CSP: hashes de ${esperados.length} <script> inline atualizados em index.html`);
 }
 
 main();

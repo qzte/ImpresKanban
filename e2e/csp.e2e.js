@@ -6,8 +6,8 @@
 // bibliotecas sob esta política, não uma cópia simplificada.
 //
 // Os outros ficheiros e2e/*.e2e.js já cobrem, sem o saberem, que o CSP não
-// bloqueia os ~490 style="" inline, os 3 <script> inline (autorizados por
-// hash desde a v4.35.0), as ações data-acao nem os downloads via
+// bloqueia os <script>/<style> inline (autorizados por hash desde a
+// v4.35.0/v4.36.0), os ~490 data-estilo, as ações data-acao nem os downloads via
 // <a download>: usam abrirApp() normal (sem servirFixturesCDN) e todos
 // fazem assert.deepEqual(erros, []), e erros inclui agora violações de CSP
 // (ver helpers.js). Este ficheiro cobre só o que só existe com a CDN.
@@ -91,6 +91,55 @@ describe('Content-Security-Policy', () => {
         } finally {
             await context.close();
         }
+    });
+
+    // v4.36.0: style-src sem 'unsafe-inline'. Os estilos inline vêm de
+    // data-estilo (aplicado por JS, sem url()); style="" e <style> injetados
+    // são recusados pelo browser.
+    test("style-src não tem 'unsafe-inline': style=\"\" e <style> injetados não pegam, data-estilo sim (sem url())", async () => {
+        const { context, page, erros } = await abrirApp(browser, url);
+        try {
+            const conteudo = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
+            const styleSrc = /style-src([^;]*)/.exec(conteudo)[1];
+            assert.ok(!styleSrc.includes("'unsafe-inline'"), styleSrc);
+
+            // O <style> da página (hash) e os data-estilo do HTML inicial aplicam-se
+            assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.hidden')).display), 'none',
+                '<style> da página aplicado (hash certo)');
+            assert.equal(await page.evaluate(() => {
+                const el = document.querySelector('body [data-estilo]');
+                return el.style.cssText.length > 0;
+            }), true, 'data-estilo do HTML inicial aplicado');
+
+            const r = await page.evaluate(() => {
+                document.body.insertAdjacentHTML('beforeend',
+                    '<div id="t1" style="color: rgb(1, 2, 3)">a</div>' +
+                    '<div id="t2" data-estilo="color: rgb(4, 5, 6)">b</div>' +
+                    '<div id="t3" data-estilo="background: url(https://exemplo.invalid/x.png)">c</div>' +
+                    '<style>#t4 { color: rgb(7, 8, 9) }</style><div id="t4">d</div>');
+                // Aplicado na própria chamada, como o style="" fazia: um ajuste
+                // por JS logo a seguir continua a ganhar
+                const t2 = document.getElementById('t2');
+                const imediato = getComputedStyle(t2).color;
+                const cor = id => getComputedStyle(document.getElementById(id)).color;
+                return { imediato, t1: cor('t1'), t4: cor('t4'), t3bg: document.getElementById('t3').style.background };
+            });
+            await page.waitForTimeout(100);
+            assert.equal(r.imediato, 'rgb(4, 5, 6)', 'data-estilo aplicado na hora');
+            assert.notEqual(r.t1, 'rgb(1, 2, 3)', 'style="" injetado recusado pelo CSP');
+            assert.notEqual(r.t4, 'rgb(7, 8, 9)', '<style> injetado recusado pelo CSP');
+            assert.equal(r.t3bg, '', 'data-estilo com url() recusado');
+            // As únicas violações são as dos dois injetados
+            assert.ok(erros.length > 0 && erros.every(e => /style-src|inline style|stylesheet/i.test(e)), `violações inesperadas: ${erros}`);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('não há style="" no código (só data-estilo)', async () => {
+        const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+        const semComentarios = html.replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*(\/\/|\*).*$/gm, '');
+        assert.deepEqual(semComentarios.match(/(^|[^-\w])style="/gm) || [], [], 'style="" em index.html (usar data-estilo)');
     });
 
     test('Importar Referências: xlsx.js lê o ficheiro real sob CSP, sem violações', async () => {
