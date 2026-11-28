@@ -2,7 +2,7 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 4.35.0 — servida como `index.html`
+**Versão atual:** 4.36.0 — servida como `index.html`
 
 ---
 
@@ -240,15 +240,17 @@ npm run test:e2e
 
 Os testes de interface correm com o relógio fixo, fuso de Lisboa e sem rede (CDN bloqueadas), por isso dão o mesmo resultado em qualquer dia. As duas suites correm no CI em cada PR.
 
-### 🔒 Content-Security-Policy: ao mexer num `<script>` de `index.html`
+### 🔒 Content-Security-Policy: ao mexer num `<script>` ou no `<style>` de `index.html`
 
-Desde a 4.35.0, o CSP não tem `'unsafe-inline'` em `script-src`: o browser só corre os `<script>` inline cujo SHA-256 está no `<meta>` do CSP. **Depois de alterar código dentro de um `<script>`**, atualize os hashes (senão a app não arranca; o CI falha antes):
+O CSP não tem `'unsafe-inline'` em `script-src` (desde a 4.35.0) nem em `style-src` (desde a 4.36.0): o browser só usa os `<script>` e o `<style>` inline cujo SHA-256 está no `<meta>` do CSP. **Depois de alterar código dentro de um `<script>` ou do `<style>`** (o número da versão no cabeçalho do `<style>` também conta), atualize os hashes (senão a app não arranca ou fica sem estilos; o CI falha antes):
 
 ```bash
 node scripts/csp-hashes.js --atualizar
 ```
 
 Handlers inline (`onclick="…"`, `onchange="…"`, …) também deixaram de funcionar. Nos botões use `data-acao="nomeDaFunção"` (e `data-arg="x"`, `data-args="[…]"` ou `data-com-evento` para os argumentos); ver `executarAcao` no script principal.
+
+Estilos inline (`style="…"`) também são recusados. Use `data-estilo="…"` com o mesmo conteúdo: um script no `<head>` aplica-o (recusa `url()`).
 
 ---
 
@@ -258,6 +260,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **4.36.0** | 28 Nov 2026 | 🔒 CSP sem `'unsafe-inline'` em `style-src`: `<style>` por hash, `style=""` trocados por `data-estilo` |
 | **4.35.0** | 28 Nov 2026 | 🔒 CSP sem `'unsafe-inline'` em `script-src`: scripts autorizados por hash, handlers inline trocados por `data-acao` |
 | **4.34.2** | 28 Nov 2026 | 🔒 Segurança: jsPDF 2.5.1 → 4.2.1 e jspdf-autotable 3.5.31 → 5.0.9 (CVE-2025-29907, CVE-2025-57810, CVE-2025-68428) |
 | **4.34.1** | 28 Nov 2026 | 🔒 Segurança: corrigido XSS no gráfico «Atividade por Dia/Mês» (datas inválidas de backups/Excel); xlsx.js 0.18.5 → 0.20.3 (CVE-2023-30533, CVE-2024-22363) |
