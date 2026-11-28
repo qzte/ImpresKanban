@@ -6,7 +6,8 @@
 // bibliotecas sob esta política, não uma cópia simplificada.
 //
 // Os outros ficheiros e2e/*.e2e.js já cobrem, sem o saberem, que o CSP não
-// bloqueia os ~90 onclick="" e ~480 style="" inline nem os downloads via
+// bloqueia os ~490 style="" inline, os 3 <script> inline (autorizados por
+// hash desde a v4.35.0), as ações data-acao nem os downloads via
 // <a download>: usam abrirApp() normal (sem servirFixturesCDN) e todos
 // fazem assert.deepEqual(erros, []), e erros inclui agora violações de CSP
 // (ver helpers.js). Este ficheiro cobre só o que só existe com a CDN.
@@ -14,6 +15,7 @@
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
+const fs = require('fs');
 const { iniciarServidor, abrirApp, REFERENCIAS, FIXTURES_DIR, extrairURLsCDNLibs, chromium } = require('./helpers');
 
 let browser, servidor, url;
@@ -41,6 +43,50 @@ describe('Content-Security-Policy', () => {
                 const origem = new URL(urlCDN).origin;
                 assert.ok(scriptSrc.includes(origem), `script-src não cobre ${origem}`);
             }
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+
+    // v4.35.0: script-src sem 'unsafe-inline'. Um XSS que escape ao
+    // escapeHTML() (ex.: um valor de um backup manipulado) já não corre.
+    test("script-src não tem 'unsafe-inline' e um handler injetado não corre", async () => {
+        const { context, page, erros } = await abrirApp(browser, url);
+        try {
+            const conteudo = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
+            const scriptSrc = /script-src([^;]*)/.exec(conteudo)[1];
+            assert.ok(!scriptSrc.includes("'unsafe-inline'"), scriptSrc);
+
+            // A app arrancou: os 3 <script> inline correram (hash certo)
+            assert.equal(await page.evaluate(() => typeof executarAcao), 'function');
+
+            await page.evaluate(() => {
+                document.body.insertAdjacentHTML('beforeend', '<img id="xss" src="x" onerror="window.__xss = 1">');
+            });
+            await page.waitForTimeout(300);
+            assert.equal(await page.evaluate(() => window.__xss), undefined, 'onerror injetado não correu');
+            // O browser bloqueou-o e reportou-o: é a única violação esperada aqui
+            assert.ok(erros.some(e => /script-src|inline/i.test(e)), `esperava a violação do onerror: ${erros}`);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('não há handlers inline e cada data-acao / data-ao-mudar aponta para uma função', async () => {
+        // Fonte inteira (inclui os templates de JS que geram HTML): nenhum
+        // atributo on*="…" — o CSP recusava-os e o botão deixava de funcionar
+        const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+        const semComentarios = html.replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*(\/\/|\*).*$/gm, '');
+        const handlers = semComentarios.match(/\son[a-z]+="[^"]/g) || [];
+        assert.deepEqual(handlers, [], 'handlers inline em index.html');
+
+        const nomes = [...new Set([...semComentarios.matchAll(/data-(?:acao|ao-mudar)="([A-Za-z_$][\w$]*)"/g)].map(m => m[1]))];
+        assert.ok(nomes.length > 30, `poucas ações encontradas (${nomes.length})`);
+        const { context, page, erros } = await abrirApp(browser, url);
+        try {
+            const emFalta = await page.evaluate(ns => ns.filter(n => typeof window[n] !== 'function'), nomes);
+            assert.deepEqual(emFalta, [], 'data-acao sem função global');
             assert.deepEqual(erros, []);
         } finally {
             await context.close();
@@ -99,7 +145,7 @@ describe('Content-Security-Policy', () => {
         });
         try {
             await page.click('#mainTabRelatorios');
-            await page.click('button[onclick="selecionarPeriodoMensal(\'atual\')"]');
+            await page.click('button[data-acao="selecionarPeriodoMensal"][data-arg="atual"]');
             await page.waitForFunction(() => !document.getElementById('btnGerarMensal').disabled);
 
             const [download] = await Promise.all([

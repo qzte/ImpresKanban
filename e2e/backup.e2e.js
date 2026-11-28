@@ -42,7 +42,7 @@ describe('Backup JSON', () => {
             await page.click('#mainTabGestao');
             const [download] = await Promise.all([
                 page.waitForEvent('download'),
-                page.click('button[onclick="fazerBackup()"]'),
+                page.click('button[data-acao="fazerBackup"]'),
             ]);
             assert.equal(download.suggestedFilename(), 'Kanban_Backup_2026-09-23.json');
 

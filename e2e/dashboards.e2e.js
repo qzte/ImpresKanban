@@ -38,11 +38,11 @@ describe('Dashboard Operacional', () => {
             await page.click('#mainTabDashboards');
             assert.equal(await page.textContent('#opRegistosHoje'), '1', 'por omissão mostra "hoje"');
 
-            await page.click(`button[onclick="filtroRapido('anoAtual')"]`);
+            await page.click(`button[data-acao="filtroRapido"][data-arg="anoAtual"]`);
             assert.equal(await page.inputValue('#opDataInicio'), '2026-01-01');
             assert.equal(await page.textContent('#opRegistosHoje'), '2', 'só os 2 registos de 2026');
 
-            await page.click('button[onclick="limparFiltroOperacional()"]');
+            await page.click('button[data-acao="limparFiltroOperacional"]');
             assert.equal(await page.inputValue('#opDataInicio'), '');
             assert.equal(await page.textContent('#opRegistosHoje'), '1', 'volta a "hoje"');
             assert.deepEqual(erros, []);
@@ -62,11 +62,11 @@ describe('Dashboard Operacional — segurança (v4.34.1)', () => {
         });
         try {
             await page.click('#mainTabDashboards');
-            await page.click(`button[onclick="filtroRapido('anoAtual')"]`);
+            await page.click(`button[data-acao="filtroRapido"][data-arg="anoAtual"]`);
             assert.equal(await page.evaluate(() => window.__xss), undefined, 'o onerror injetado não correu');
             assert.equal(await page.locator('#opAtividadeDia img, #opAtividadeMes img').count(), 0);
             // Os registos com data válida continuam nos gráficos
-            assert.ok((await page.innerHTML('#opAtividadeDia')).includes("('2026-09-01')"));
+            assert.equal(await page.locator('#opAtividadeDia [data-acao="abrirDetalheDia"]').count(), 4, '2 dias válidos × (registos + kanbans)');
             assert.deepEqual(erros, []);
         } finally {
             await context.close();
@@ -90,10 +90,10 @@ describe('Dashboard Gestão', () => {
             await page.locator('#containerBotoesOrigemGestao button').filter({ hasText: 'Externo A' }).click();
             assert.equal(await page.textContent('#gestaoTotalRegistos'), '1', 'só o registo de Externo A');
 
-            await page.click('button[onclick="limparFiltroGestao()"]');
+            await page.click('button[data-acao="limparFiltroGestao"]');
             assert.equal(await page.textContent('#gestaoTotalRegistos'), '3', 'origem reposta a todas');
 
-            await page.click(`button[onclick="filtroRapidoGestao('anoAtual')"]`);
+            await page.click(`button[data-acao="filtroRapidoGestao"][data-arg="anoAtual"]`);
             assert.equal(await page.inputValue('#gestaoDataInicio'), '2026-01-01');
             assert.deepEqual(erros, []);
         } finally {
@@ -110,10 +110,10 @@ describe('Dashboard Qualidade', () => {
         try {
             await page.click('#mainTabDashboards');
             await page.click('#dashTabQualidade');
-            await page.click(`button[onclick="filtroRapidoQualidade('anoAtual')"]`);
+            await page.click(`button[data-acao="filtroRapidoQualidade"][data-arg="anoAtual"]`);
             assert.equal(await page.inputValue('#qualDataInicio'), '2026-01-01');
 
-            await page.click('button[onclick="limparFiltroQualidade()"]');
+            await page.click('button[data-acao="limparFiltroQualidade"]');
             assert.equal(await page.inputValue('#qualDataInicio'), '');
 
             // atualizarBotoesOrigem() global (Gestão) é chamada por
