@@ -10,13 +10,13 @@
 | Ficheiro | SHA-384 (= `integrity` em `index.html`) |
 |---|---|
 | `xlsx.full.min.js` (0.20.3) | `EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT` |
-| `jspdf.umd.min.js` | `JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk` |
-| `jspdf.plugin.autotable.min.js` | `vuyrTV5nkscLp1knFvt+FIHfKKzmROBq5reruhMRslauj54mW+l2B8b6szMN6lCL` |
+| `jspdf.umd.min.js` (4.2.1) | `qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3` |
+| `jspdf.plugin.autotable.min.js` (5.0.9) | `A77YsHWitrPuAj8E0AuB033EXzymUxIajnWKPzrrzqFoYYSCEpFennDUjMG2R1L3` |
 
 O `xlsx.full.min.js` vem de `cdn.sheetjs.com` (a mesma URL de `index.html`):
 o SheetJS deixou de publicar no npm e no cdnjs depois da 0.18.5 (v4.34.1).
 Os outros dois foram obtidos da versão correspondente no [registo npm](https://registry.npmjs.org/)
-(`jspdf@2.5.1`, `jspdf-autotable@3.5.31`) em vez da CDN
+(`jspdf@4.2.1`, `jspdf-autotable@5.0.9`; confirmados iguais, byte a byte, aos do cdnjs) em vez da CDN
 (`cdnjs.cloudflare.com`) porque nem todos os ambientes onde os testes correm
 (incluindo o desta sessão) têm acesso a essa CDN — o registo npm é mais
 consistentemente acessível. São o mesmo ficheiro: só a origem do download
