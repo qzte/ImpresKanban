@@ -87,6 +87,15 @@ describe('Content-Security-Policy', () => {
         try {
             const emFalta = await page.evaluate(ns => ns.filter(n => typeof window[n] !== 'function'), nomes);
             assert.deepEqual(emFalta, [], 'data-acao sem função global');
+            // v4.36.1: funções do browser não são ações (um data-acao injetado
+            // abria um site externo com data-acao="open")
+            await page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
+                '<button id="nativa" data-acao="open" data-arg="https://exemplo.invalid/">x</button>'));
+            const abriu = context.waitForEvent('page', { timeout: 1500 }).then(() => true, () => false);
+            await page.click('#nativa');
+            assert.equal(await abriu, false, 'data-acao="open" não abre janela');
+            assert.deepEqual(erros, ['console.error: ❌ Ação desconhecida: open']);
+            erros.length = 0;
             assert.deepEqual(erros, []);
         } finally {
             await context.close();

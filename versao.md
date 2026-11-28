@@ -4,6 +4,16 @@
 
 ---
 
+## v4.36.1 — 28 Nov 2026
+
+### 🔒 Segurança
+
+- **Injeção de HTML pela quantidade de kanbans corrigida.** Um backup JSON (também o da pasta partilhada) com texto/HTML em `qtdKanbans` entrava sem escape no Histórico e na pré-visualização da exportação, e as somas dos dashboards juntavam o texto em vez de somar. Com o CSP o JavaScript já não corria, mas um link falso podia tapar a app inteira. Agora `filtrarRegistosUtilizaveis` — por onde passam backup em ficheiro, pasta partilhada, dados gravados e restauro automático — converte `qtdKanbans` num inteiro ≥ 1 (`lerQtdKanbans`, como o import de Excel; um valor inválido conta como 1), e as duas células passam por `escapeHTML`.
+- **`data-acao` só chama funções da app.** Antes aceitava também as do browser: um `data-acao="open"` injetado abria um site externo. Funções nativas são recusadas.
+- **Testes:** `test/pure-functions.test.js` (normalização de `qtdKanbans`), `e2e/dashboards.e2e.js` (o link injetado não aparece; o total conta 1), `e2e/csp.e2e.js` (`data-acao="open"` não abre janela).
+
+---
+
 ## v4.36.0 — 28 Nov 2026
 
 ### 🔒 CSP: `style-src` também sem `'unsafe-inline'`

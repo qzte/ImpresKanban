@@ -494,6 +494,23 @@ describe('lerQtdKanbans (v4.29.0)', () => {
     }
 });
 
+describe('filtrarRegistosUtilizaveis normaliza qtdKanbans (v4.36.1)', () => {
+    // Um backup JSON com texto/HTML em qtdKanbans entrava sem escape no
+    // Histórico e nos totais. Agora fica sempre um inteiro ≥ 1.
+    const { filtrarRegistosUtilizaveis } = carregarFuncoesPuras(['lerQtdKanbans', 'filtrarRegistosUtilizaveis']);
+    const qtd = v => filtrarRegistosUtilizaveis([{ uuid: 'a', qtdKanbans: v }])[0].qtdKanbans;
+
+    for (const [valor, esperado] of [[3, 3], ['4', 4], [' 5 ', 5]]) {
+        test(`${JSON.stringify(valor)} → ${esperado}`, () => assert.equal(qtd(valor), esperado));
+    }
+    for (const valor of ['<img src=x onerror=alert(1)>', '2<b>', '', '0', -1, 1.5, null, undefined, {}, []]) {
+        test(`${JSON.stringify(valor)} → 1`, () => assert.equal(qtd(valor), 1));
+    }
+    test('continua a descartar entradas que não são registos', () => {
+        assert.equal(filtrarRegistosUtilizaveis([null, 'x', {}, { data: '2026-01-01' }]).length, 1);
+    });
+});
+
 // Backup automático na pasta partilhada (v4.32.0): as regras de conflito e de cópias.
 describe('backup na pasta partilhada', () => {
     const base = 'impreskanban_backup';
