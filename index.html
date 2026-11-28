@@ -32,8 +32,8 @@
            mesmos xlsx.js/jsPDF/autotable da CDN (verificados por hash). -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
-        script-src 'self' 'sha256-senIYm/kiPWkf5KPTqbVgF5kCNkziRGm5KyT092nKQw=' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-xRWi4GI5Gzz3agjoLknNa9UED3DcUdoxIpxinwMW/d8=' 'sha256-LfJBq7b/dpHftoKq/tBNuMVLNrHN6q6ydHik+iE78HY=' https://cdnjs.cloudflare.com https://cdn.sheetjs.com;
-        style-src 'self' 'sha256-GOBiu/FjeH8r+D6k65NVDPCHnVjzFYkEwMrX56COfJo=' https://fonts.googleapis.com;
+        script-src 'self' 'sha256-senIYm/kiPWkf5KPTqbVgF5kCNkziRGm5KyT092nKQw=' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-xRWi4GI5Gzz3agjoLknNa9UED3DcUdoxIpxinwMW/d8=' 'sha256-+116vjHx+krJ4zuRv4qL69MUOutqkMh7VtcJ4x4JIC4=' https://cdnjs.cloudflare.com https://cdn.sheetjs.com;
+        style-src 'self' 'sha256-28n1CdpepJGde8BQII+OILlILl5i0IYUw3NCttcr9/Q=' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
         connect-src 'self';
@@ -138,7 +138,7 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v4.36.0 - MEDICAL BRUTALIST DESIGN
+           KANBAN KPI ANALYZER v4.36.1 - MEDICAL BRUTALIST DESIGN
            Healthcare Professional Interface
 
            Histórico de versões: versao.md (o changelog que estava aqui
@@ -7053,8 +7053,19 @@
 
         // Descarta entradas que não são sequer um registo plausível (fragmento
         // de escrita interrompida por quota, JSON parcialmente corrompido, etc.)
+        // e normaliza a quantidade de kanbans. Todos os caminhos de entrada
+        // passam aqui: backup JSON (ficheiro e pasta partilhada), dados
+        // gravados e restauro do backup automático.
+        // Segurança (v4.36.1): qtdKanbans tem de ser um inteiro ≥ 1, como no
+        // import de Excel (lerQtdKanbans). Um backup com texto/HTML neste campo
+        // entrava sem escape no Histórico e nos totais (as somas juntavam texto).
         function filtrarRegistosUtilizaveis(lista) {
-            return lista.filter(r => r && typeof r === 'object' && (r.uuid || r.data));
+            return lista.filter(r => r && typeof r === 'object' && (r.uuid || r.data)).map(r => {
+                if (typeof r.qtdKanbans !== 'number' || !Number.isInteger(r.qtdKanbans) || r.qtdKanbans < 1) {
+                    r.qtdKanbans = lerQtdKanbans(r.qtdKanbans) ?? 1;
+                }
+                return r;
+            });
         }
 
         async function carregarDados() {
@@ -9238,7 +9249,7 @@
                     <td>${escapeHTML(registo.idTag || 'N/A')}</td>
                     <td>${escapeHTML(registo.armazem)}</td>
                     <td><span class="badge" data-estilo="${estiloBadgeOrigem(registo.origem)}">${escapeHTML(registo.origem)}</span></td>
-                    <td data-estilo="text-align: center; font-weight: 600;">${registo.qtdKanbans || 1}</td>
+                    <td data-estilo="text-align: center; font-weight: 600;">${escapeHTML(registo.qtdKanbans || 1)}</td>
                     <td title="${escapeHTML(tipoErroDisplay)}">${escapeHTML(tipoErroDisplay)}</td>
                     <td>
                         <button class="btn btn-sm btn-acao-editar" data-estilo="padding: 0.25rem 0.5rem; font-size: 0.8rem; margin-right: 0.25rem;">
@@ -10262,7 +10273,9 @@
             if (!el || !el.hasAttribute(atributo)) return;
             const nome = el.getAttribute(atributo);
             const fn = window[nome];
-            if (typeof fn !== 'function') {
+            // Só funções da app: as do browser (open, print, fetch…) ficam de
+            // fora — um data-acao injetado não as consegue chamar (v4.36.1)
+            if (typeof fn !== 'function' || /\{\s*\[native code\]\s*\}\s*$/.test(Function.prototype.toString.call(fn))) {
                 console.error(`❌ Ação desconhecida: ${nome}`);
                 return;
             }
@@ -10366,7 +10379,7 @@
                             </td>
                             <td data-estilo="font-size:0.8125rem;">${escapeHTML(r.armazem || '—')}</td>
                             <td data-estilo="text-align:center;"><span class="badge" data-estilo="${estiloBadgeOrigem(r.origem)}">${escapeHTML(r.origem || '—')}</span></td>
-                            <td data-estilo="text-align:center; font-weight:700;">${r.qtdKanbans || 1}</td>
+                            <td data-estilo="text-align:center; font-weight:700;">${escapeHTML(r.qtdKanbans || 1)}</td>
                             <td data-estilo="font-size:0.8125rem;" title="${escapeHTML(erroDesc)}">${escapeHTML(erroDesc.length > 35 ? erroDesc.substring(0,32)+'...' : erroDesc)}</td>
                         `;
                         tbody.appendChild(tr);

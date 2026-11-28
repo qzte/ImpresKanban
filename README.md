@@ -2,7 +2,7 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 4.36.0 — servida como `index.html`
+**Versão atual:** 4.36.1 — servida como `index.html`
 
 ---
 
@@ -260,6 +260,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **4.36.1** | 28 Nov 2026 | 🔒 Segurança: `qtdKanbans` de backups JSON normalizado (injeção de HTML no Histórico); `data-acao` só chama funções da app |
 | **4.36.0** | 28 Nov 2026 | 🔒 CSP sem `'unsafe-inline'` em `style-src`: `<style>` por hash, `style=""` trocados por `data-estilo` |
 | **4.35.0** | 28 Nov 2026 | 🔒 CSP sem `'unsafe-inline'` em `script-src`: scripts autorizados por hash, handlers inline trocados por `data-acao` |
 | **4.34.2** | 28 Nov 2026 | 🔒 Segurança: jsPDF 2.5.1 → 4.2.1 e jspdf-autotable 3.5.31 → 5.0.9 (CVE-2025-29907, CVE-2025-57810, CVE-2025-68428) |

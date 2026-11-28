@@ -74,6 +74,24 @@ describe('Dashboard Operacional — segurança (v4.34.1)', () => {
     });
 });
 
+describe('qtdKanbans com HTML num backup (v4.36.1)', () => {
+    test('não entra no Histórico nem nos totais: conta como 1', async () => {
+        const payload = '<a id="inj" href="https://exemplo.invalid/">Sessão expirada</a>';
+        const { context, page, erros } = await abrirApp(browser, url, {
+            storage: { ...REFERENCIAS, kanban_registos: [criarRegisto(1, { data: '2026-09-23', qtdKanbans: payload }), criarRegisto(2, { data: '2026-09-23', qtdKanbans: 2 })] },
+        });
+        try {
+            await page.click('[data-acao="mudarOpTab"][data-arg="historico"]');
+            await page.click('#mainTabDashboards');
+            assert.equal(await page.locator('#inj').count(), 0, 'link injetado não aparece');
+            assert.equal(await page.textContent('#opKanbansHoje'), '3', '1 (normalizado) + 2');
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+});
+
 describe('Dashboard Gestão', () => {
     test('filtro de origem + filtroRapidoGestao/limparFiltroGestao', async () => {
         const { context, page, erros } = await abrirApp(browser, url, {
