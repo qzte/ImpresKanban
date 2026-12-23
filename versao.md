@@ -4,6 +4,15 @@
 
 ---
 
+## v4.36.2 — 23 Dez 2026
+
+### 📟 Painel e-ink: recuperar de uma gravação falhada
+
+- **Uma gravação que falha já não pára as seguintes.** Se a rede caísse ou o ficheiro estivesse ocupado, a app deixava de gravar na pasta do painel até ser reaberta. Agora tenta de novo na alteração seguinte e, sem alterações, de 30 em 30 s; a faixa no topo diz que volta a tentar e sai quando consegue. É a cópia do escritor da v1.28.0 de qzte/e-ink_panel.
+- **Testes:** `e2e/painel.e2e.js` (falha, recuperação e fim da faixa).
+
+---
+
 ## v4.36.1 — 28 Nov 2026
 
 ### 🔒 Segurança
