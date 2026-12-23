@@ -238,7 +238,7 @@ npm run test:e2e
 | `test/` | Funções puras extraídas de `index.html` (validações, quantidades de kanbans, datas, pesquisas nas referências, merge de backups) |
 | `e2e/` | Fluxos completos no browser: arranque, registo individual (validação, duplicados), registo em Batch (validação nas referências, tudo ou nada, duplicados), período do briefing mensal, Histórico (paginação, filtros, editar, eliminar), importação de registos de Excel (duplicados por UUID), origens por omissão, backup JSON (exportar, importar Concatenar/Substituir, ficheiro inválido), backup semanal, backup automático na pasta partilhada (conflitos, cópias), recuperação de dados corrompidos, Content-Security-Policy (com xlsx.js/jsPDF/autotable reais — ver `e2e/fixtures/README.md`), os filtros dos 3 dashboards e o motor de armazenamento IndexedDB (migração, fallback, limite acima do do localStorage) |
 
-Os testes de interface correm com o relógio fixo, fuso de Lisboa e sem rede (CDN bloqueadas), por isso dão o mesmo resultado em qualquer dia. As duas suites correm no CI em cada PR.
+Os testes de interface correm com o relógio fixo, fuso de Lisboa e sem rede (CDN bloqueadas), por isso dão o mesmo resultado em qualquer dia. As duas suites correm no CI em cada PR (menos nos que só mudam documentação) e não se repetem depois do merge: mudar sempre por PR, porque um push direto para a `main` não é testado.
 
 ### 🔒 Content-Security-Policy: ao mexer num `<script>` ou no `<style>` de `index.html`
 

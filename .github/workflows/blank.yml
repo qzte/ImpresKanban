@@ -4,11 +4,15 @@ name: CI
 
 # Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
-  push:
-    branches: [ "main" ]
+  # Só nos pull requests para a main; não repete depois do merge (o PR já testou o resultado).
+  # Um push direto para a main NÃO é testado — mudar sempre por PR.
   pull_request:
     branches: [ "main" ]
+    # Só documentação: não há nada para testar. O versao.md é exceção (o check-version-sync.js lê-o).
+    paths:
+      - '**'
+      - '!**.md'
+      - 'versao.md'
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
