@@ -2,7 +2,7 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 4.36.1 — servida como `index.html`
+**Versão atual:** 4.36.2 — servida como `index.html`
 
 ---
 
@@ -62,7 +62,7 @@ conseguir gravar na pasta (licença perdida ou erro), uma **faixa no topo** diz 
 `docs/09-formato-feed.md` do qzte/e-ink_panel; o resumo é calculado aqui (`dadosPainelKanban`).
 O ficheiro diz **quem o gravou** (`autor`): ao escolher a pasta, a app pergunta uma vez o nome deste computador (ou de quem o usa);
 sem nome, fica um código `PC-XXXX`. «Mudar nome», no mesmo cartão, muda-o. O painel mostra-o na lista e no rodapé das páginas.
-O escritor do painel (no `index.html`) é uma cópia do de qzte/e-ink_panel (desde a 4.34.0, a da v1.27.0 do painel; ao mudar
+O escritor do painel (no `index.html`) é uma cópia do de qzte/e-ink_panel (desde a 4.36.2, a da v1.28.0 do painel, que volta a tentar sozinha quando uma gravação falha; ao mudar
 lá, copiar de novo e subir a versão). Nos dias úteis às 12h a app regrava o ficheiro mesmo sem alterações
 (`escrever(dados, true)`), para o painel não a dar como parada.
 Para o painel mostrar quem gravou, o `painel.html` tem de ser a v1.13.0 ou mais recente (hoje, a v1.27.0); com um
@@ -260,6 +260,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **4.36.2** | 23 Dez 2026 | 📟 Painel e-ink: uma gravação que falha já não pára as seguintes (escritor da v1.28.0 do painel) |
 | **4.36.1** | 28 Nov 2026 | 🔒 Segurança: `qtdKanbans` de backups JSON normalizado (injeção de HTML no Histórico); `data-acao` só chama funções da app |
 | **4.36.0** | 28 Nov 2026 | 🔒 CSP sem `'unsafe-inline'` em `style-src`: `<style>` por hash, `style=""` trocados por `data-estilo` |
 | **4.35.0** | 28 Nov 2026 | 🔒 CSP sem `'unsafe-inline'` em `script-src`: scripts autorizados por hash, handlers inline trocados por `data-acao` |

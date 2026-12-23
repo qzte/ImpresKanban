@@ -21,7 +21,7 @@ async function pastaFalsa(page) {
     await page.evaluate(() => {
         const ficheiros = {};
         let licenca = 'granted';
-        window.__PASTA = { ficheiros, escritas: 0, pedidos: 0, licenca(v) { licenca = v; } };
+        window.__PASTA = { ficheiros, escritas: 0, pedidos: 0, falhar: false, licenca(v) { licenca = v; } };
         const handle = {
             kind: 'directory', name: 'partilhada',
             async queryPermission() { return licenca; },
@@ -30,7 +30,7 @@ async function pastaFalsa(page) {
                 if (licenca !== 'granted') throw new DOMException('Sem licença', 'NotAllowedError');
                 return { async createWritable() {
                     let t = '';
-                    return { async write(x) { t += x; }, async close() { ficheiros[nome] = t; window.__PASTA.escritas++; }, async abort() {} };
+                    return { async write(x) { if (window.__PASTA.falhar) throw new DOMException('Sem rede', 'NetworkError'); t += x; }, async close() { ficheiros[nome] = t; window.__PASTA.escritas++; }, async abort() {} };
                 } };
             },
         };
@@ -122,6 +122,30 @@ describe('Painel e-ink (impreskanban.painel.json)', () => {
             await page.waitForFunction(() => JSON.parse(window.__PASTA.ficheiros['impreskanban.painel.json']).dados.hoje === 7, null, { timeout: 10000 });
             await page.locator('#painelAviso').waitFor({ state: 'hidden', timeout: 5000 });
             assert.equal(await page.evaluate(() => window.__PASTA.pedidos), 1);
+        } finally {
+            await context.close();
+        }
+    });
+
+    // v4.36.2 (escritor da v1.28.0): antes, uma só falha parava as gravações até reabrir a app.
+    test('uma gravação que falha não pára as seguintes: a alteração seguinte grava tudo e a faixa sai', async () => {
+        const { context, page } = await abrirApp(browser, url, { storage: { ...REFERENCIAS, kanban_registos: [criarRegisto(1, { data: '2026-09-23', qtdKanbans: 3, tipoErro: 'KB Perdido' })] } });
+        const juntar = (uuid, qtdKanbans) => page.evaluate(async ([uuid, qtdKanbans]) => {
+            registos.push({ uuid, data: '2026-09-23', qtdKanbans, tipoErro: 'KB Danificado', servico: 'UCIP' });
+            await salvarDados();
+        }, [uuid, qtdKanbans]);
+        try {
+            await pastaFalsa(page);
+            await page.evaluate(() => document.getElementById('btnPainel').click());
+            await page.waitForFunction(() => !!window.__PASTA.ficheiros['impreskanban.painel.json']);
+            await page.evaluate(() => { window.__PASTA.falhar = true; });
+            await juntar('sem-rede', 4);
+            await page.locator('#painelAviso').waitFor({ state: 'visible', timeout: 10000 });
+            assert.match(await page.locator('#painelAvisoTxt').textContent(), /Volta a tentar sozinha/);
+            await page.evaluate(() => { window.__PASTA.falhar = false; });
+            await juntar('com-rede', 5);
+            await page.waitForFunction(() => JSON.parse(window.__PASTA.ficheiros['impreskanban.painel.json']).dados.hoje === 12, null, { timeout: 10000 });
+            await page.locator('#painelAviso').waitFor({ state: 'hidden', timeout: 5000 });
         } finally {
             await context.close();
         }
