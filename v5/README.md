@@ -2,7 +2,7 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 5.1.1 — `v5/index.html`
+**Versão atual:** 5.2.0 — `v5/index.html`
 
 > ⚠️ **Em validação.** Parte da linha 4.12 e ainda não inclui o que a app publicada (raiz do repositório) ganhou da 4.13 à 4.36.2. Os dados são guardados à parte dos da app publicada.
 
@@ -118,6 +118,12 @@ Ficheiro Excel (`.xlsx`) com as seguintes folhas obrigatórias:
 
 ---
 
+### Painel e-ink
+
+Em **Gestão dos Dados → Painel e-ink** escolha uma pasta partilhada (Chrome ou Edge de computador). A v5 grava lá `impreskanban-v5.painel.json` com o resumo dos registos. A app publicada usa outro ficheiro, `impreskanban.painel.json`, que a v5 não altera.
+
+---
+
 ## 🛠️ Requisitos Técnicos
 
 | Browser | Versão Mínima |
@@ -141,6 +147,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **5.2.0** | 25 Dez 2026 | 📟 Gravação para o painel e-ink, em ficheiro próprio |
 | **5.1.1** | 25 Dez 2026 | 🔒 Dados e cache separados da app publicada |
 | **5.1.0** | 25 Dez 2026 | 🎨 Briefings em PDF com o novo aspeto e as perdas |
 | **5.0.0** | 25 Dez 2026 | 🎨 Novo aspeto com contraste WCAG AA + dashboard Perdas |
