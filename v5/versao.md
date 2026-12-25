@@ -8,7 +8,7 @@
 
 ### 📟 Painel e-ink
 - Em **Gestão dos Dados → Painel e-ink** escolhe-se uma pasta partilhada; a v5 grava lá o resumo dos registos sempre que mudam e, nos dias úteis, às 12h. Mesmo escritor e mesmos dados da app publicada (v4.36.2)
-- Grava em `impreskanban-v5.painel.json`: não substitui o `impreskanban.painel.json` da app publicada, mesmo na mesma pasta
+- Grava em `impreskanban.painel.json`, o mesmo ficheiro da app publicada: na mesma pasta, o painel mostra os dados da última que gravou. A v5 só grava depois de se escolher a pasta na própria v5
 - **Universo de kanbans** mensal, também enviado para o painel. Não entra nos backups
 - Uma faixa no topo avisa quando não consegue gravar
 

@@ -120,7 +120,7 @@ Ficheiro Excel (`.xlsx`) com as seguintes folhas obrigatórias:
 
 ### Painel e-ink
 
-Em **Gestão dos Dados → Painel e-ink** escolha uma pasta partilhada (Chrome ou Edge de computador). A v5 grava lá `impreskanban-v5.painel.json` com o resumo dos registos. A app publicada usa outro ficheiro, `impreskanban.painel.json`, que a v5 não altera.
+Em **Gestão dos Dados → Painel e-ink** escolha uma pasta partilhada (Chrome ou Edge de computador). A v5 grava lá `impreskanban.painel.json` com o resumo dos registos. É o mesmo ficheiro da app publicada: na mesma pasta, o painel mostra os dados da última que gravou.
 
 ---
 
@@ -147,7 +147,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
-| **5.2.0** | 25 Dez 2026 | 📟 Gravação para o painel e-ink, em ficheiro próprio |
+| **5.2.0** | 25 Dez 2026 | 📟 Gravação para o painel e-ink |
 | **5.1.1** | 25 Dez 2026 | 🔒 Dados e cache separados da app publicada |
 | **5.1.0** | 25 Dez 2026 | 🎨 Briefings em PDF com o novo aspeto e as perdas |
 | **5.0.0** | 25 Dez 2026 | 🎨 Novo aspeto com contraste WCAG AA + dashboard Perdas |
