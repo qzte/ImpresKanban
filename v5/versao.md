@@ -4,6 +4,14 @@
 
 ---
 
+## v5.2.1 — 25 Dez 2026
+
+### 📟 Painel e-ink
+- Grava em `impreskanban.painel.json`, o mesmo ficheiro da app publicada: na mesma pasta, o painel mostra os dados da última que gravou. A v5 só grava depois de se escolher a pasta na própria v5
+- O ficheiro `impreskanban-v5.painel.json`, se a v5.2.0 o tiver criado, deixa de ser usado e pode ser apagado
+
+---
+
 ## v5.2.0 — 25 Dez 2026
 
 ### 📟 Painel e-ink

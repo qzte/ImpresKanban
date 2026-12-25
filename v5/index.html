@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Análise KPI - Manutenção Kanban v5.2.0</title>
+    <title>Análise KPI - Manutenção Kanban v5.2.1</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#17302B">
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
@@ -12,13 +12,17 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js" integrity="sha384-vuyrTV5nkscLp1knFvt+FIHfKKzmROBq5reruhMRslauj54mW+l2B8b6szMN6lCL" crossorigin="anonymous"></script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v5.2.0
+           KANBAN KPI ANALYZER v5.2.1
            Healthcare Professional Interface
+           
+           VERSÃO 5.2.1 - Mesmo ficheiro do painel (25 Dez 2026)
+           ------------------------------------------------
+           📟 Grava em impreskanban.painel.json, o ficheiro da app publicada
            
            VERSÃO 5.2.0 - Gravação para o painel e-ink (25 Dez 2026)
            ------------------------------------------------
            📟 Grava o resumo dos registos numa pasta partilhada, em
-              impreskanban-v5.painel.json (não toca no da app publicada)
+              impreskanban-v5.painel.json
            
            VERSÃO 5.1.1 - Dados separados da app publicada (25 Dez 2026)
            ------------------------------------------------
@@ -1383,7 +1387,7 @@
         // ==========================================
         // VERSÃO DA APLICAÇÃO (ATUALIZAR APENAS AQUI!)
         // ==========================================
-        const APP_VERSION = '5.2.0';
+        const APP_VERSION = '5.2.1';
         
         // Atualizar título da página
         document.title = `Análise KPI - Manutenção Kanban v${APP_VERSION}`;
@@ -1551,7 +1555,7 @@
         <div class="container" style="padding-top: 0; padding-bottom: 0;">
             <h1>Análise KPI - Manutenção Kanban</h1>
             <p class="subtitle">Sistema de Dupla Caixa para Gestão de Stock</p>
-            <span id="appVersionDisplay" class="version">v5.2.0</span>
+            <span id="appVersionDisplay" class="version">v5.2.1</span>
         </div>
     </header>
     <div class="container" role="main">
@@ -2791,9 +2795,9 @@
             <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0 0 var(--space-md) 0;">
                 O painel e-ink (a app <b>painel.html</b>, do repositório qzte/e-ink_panel) mostra uma página com os kanbans
                 impressos: hoje, nos últimos 7 dias e no mês, por dia, por tipo de erro e por serviço. Esta app grava o ficheiro
-                <b>impreskanban-v5.painel.json</b> numa <b>pasta partilhada</b> — a mesma das outras apps e do painel.html —,
+                <b>impreskanban.painel.json</b> numa <b>pasta partilhada</b> — a mesma das outras apps e do painel.html —,
                 escolhida uma vez, e volta a gravá-lo sempre que os registos mudam e, todos os dias úteis às 12h, mesmo sem alterações (com a app aberta). Só no Chrome ou no Edge de computador.
-                O ficheiro é diferente do da app publicada: os registos da v5 não substituem os dela.
+                É o mesmo ficheiro da app publicada: o painel mostra os dados da última que gravou.
             </p>
             <div class="button-group">
                 <button class="btn btn-secondary" id="btnPainel" type="button">Escolher pasta</button>
@@ -5557,9 +5561,9 @@
         // ── Painel e-ink (v4.24.0) ─────────────────────────────────────────
         // O painel e-ink é uma app à parte (qzte/e-ink_panel, painel.html) que lê os
         // ficheiros que as apps gravam numa pasta partilhada. Esta grava
-        // impreskanban-v5.painel.json com o resumo dos registos (dadosPainelKanban).
-        // Na v5 (v5.2.0) o nome é diferente do da app publicada (impreskanban.painel.json), que
-        // pode usar a mesma pasta: os registos de teste não substituem os verdadeiros.
+        // impreskanban.painel.json com o resumo dos registos (dadosPainelKanban) — o MESMO ficheiro
+        // da app publicada, por decisão do utilizador (v5.2.1): fica no painel a última que gravou.
+        // A pasta é lembrada à parte (`memoria`): abrir a v5 não grava nada sem a escolher aqui.
         // Contrato: docs/09-formato-feed.md lá; o escritor abaixo é uma cópia do de lá.
         // ─────────────────────────────────────────────────────────────────────────────
         // ESCRITOR DO FICHEIRO PARA O PAINEL E-INK («painel-feed» v1)
@@ -5588,10 +5592,10 @@
         // caiu, o ficheiro estava ocupado), tenta de novo na alteração seguinte e, sem alterações, de REPETIR_MS em REPETIR_MS.
         // ─────────────────────────────────────────────────────────────────────────────
 
-        function criarEscritorPainel({ app, titulo, versaoApp = '', perguntar: perguntarApp = null, reativarAoToque = true }) {
+        function criarEscritorPainel({ app, memoria = app, titulo, versaoApp = '', perguntar: perguntarApp = null, reativarAoToque = true }) {
           if (!/^[a-z0-9-]{1,40}$/.test(app)) throw new Error('criarEscritorPainel: «app» inválido');
           const FICHEIRO = `${app}.painel.json`;
-          const IDB = `painel-feed:${app}`, LOJA = 'kv', CHAVE = 'pasta', CHAVE_AUTOR = 'autor';
+          const IDB = `painel-feed:${memoria}`, LOJA = 'kv', CHAVE = 'pasta', CHAVE_AUTOR = 'autor';
           const suportado = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
           const REPETIR_MS = 30 * 1000;
           let handle = null, estado = suportado ? 'sem' : 'indisponivel', erro = '', escritoEm = null;
@@ -5875,7 +5879,7 @@
         }
 
         const descricaoTipoErro = codigo => { const e = tErros.find(x => String(x.Codigo ?? x.codigo) === String(codigo)); return e ? (e.Descricao || e.descricao || '') : ''; };
-        const painelEink = criarEscritorPainel({ app: 'impreskanban-v5', titulo: 'ImpresKanban v5 (teste)', versaoApp: APP_VERSION });
+        const painelEink = criarEscritorPainel({ app: 'impreskanban', memoria: 'impreskanban-v5', titulo: 'ImpresKanban', versaoApp: APP_VERSION });
         let painelTimer = null;
         // Agrupa gravações seguidas (o registo em batch e a importação gravam várias vezes).
         function agendarPainel() {
@@ -8933,12 +8937,16 @@
 
 
         /* =====================================================
-         * KANBAN KPI ANALYZER v5.2.0
+         * KANBAN KPI ANALYZER v5.2.1
          * =====================================================
          * 
          * Data: 24 de Dezembro de 2026
          * 🎨 Design: Medical Brutalist - Profissional e Distinto
          * 🔒 Segurança: XSS Protection com escapeHTML()
+         * 
+         * CHANGELOG v5.2.1 (Mesmo ficheiro do painel):
+         * - 📟 Grava em impreskanban.painel.json, como a app publicada: na
+         *   mesma pasta, o painel mostra os dados da última que gravou
          * 
          * CHANGELOG v5.2.0 (Gravação para o painel e-ink):
          * - 📟 Escritor do painel e universo de kanbans, iguais aos da app
