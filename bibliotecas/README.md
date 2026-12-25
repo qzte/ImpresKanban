@@ -1,6 +1,6 @@
-# Bibliotecas embutidas em `index.html`
+# Bibliotecas embutidas em `index.html` e `v5/index.html`
 
-Ficheiros originais, sem alterações. `scripts/bibliotecas.js` copia-os para o fim do `index.html`; `test/bibliotecas.test.js` confirma que são iguais.
+Ficheiros originais, sem alterações. `scripts/bibliotecas.js` copia-os para o fim dos dois ficheiros; `test/bibliotecas.test.js` confirma que são iguais.
 
 | Ficheiro | Versão | Licença | Origem | SHA-384 |
 |---|---|---|---|---|

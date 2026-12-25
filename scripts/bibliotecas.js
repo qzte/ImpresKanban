@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Embute em index.html as bibliotecas de bibliotecas/ (xlsx.js, jsPDF e
+// Embute em index.html e v5/index.html as bibliotecas de bibliotecas/ (xlsx.js, jsPDF e
 // autotable), para a app importar/exportar Excel e PDF sem internet, também
 // aberta por file:// (v4.37.0). Ficam em <script type="text/plain">: o browser
 // não as executa no arranque; carregarBiblioteca() fá-lo quando são precisas.
 //
 // Ao mudar a versão de uma biblioteca: trocar o ficheiro em bibliotecas/ e
 //   node scripts/bibliotecas.js && node scripts/csp-hashes.js --atualizar
-// test/bibliotecas.test.js falha se index.html e bibliotecas/ divergirem.
+// test/bibliotecas.test.js falha se algum dos dois divergir de bibliotecas/.
 
 const fs = require('fs');
 const path = require('path');
@@ -17,6 +17,7 @@ const BIBLIOTECAS = [
     { id: 'biblioteca-jspdf', ficheiro: 'jspdf.umd.min.js' },
     { id: 'biblioteca-autotable', ficheiro: 'jspdf.plugin.autotable.min.js' },
 ];
+const PAGINAS = ['index.html', 'v5/index.html'];
 const INICIO = '<!-- BIBLIOTECAS: geradas por scripts/bibliotecas.js, não editar -->\n';
 const FIM = '<!-- /BIBLIOTECAS -->\n';
 
@@ -44,9 +45,11 @@ function embutir(html) {
 }
 
 if (require.main === module) {
-    const ficheiro = path.join(RAIZ, 'index.html');
-    fs.writeFileSync(ficheiro, embutir(fs.readFileSync(ficheiro, 'utf8')));
-    console.log(`✅ ${BIBLIOTECAS.length} bibliotecas embutidas em index.html`);
+    for (const pagina of PAGINAS) {
+        const ficheiro = path.join(RAIZ, pagina);
+        fs.writeFileSync(ficheiro, embutir(fs.readFileSync(ficheiro, 'utf8')));
+        console.log(`✅ ${BIBLIOTECAS.length} bibliotecas embutidas em ${pagina}`);
+    }
 }
 
-module.exports = { BIBLIOTECAS, lerEmbutida, lerOriginal };
+module.exports = { BIBLIOTECAS, PAGINAS, lerEmbutida, lerOriginal };

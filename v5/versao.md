@@ -4,6 +4,24 @@
 
 ---
 
+## v5.3.0 — 25 Dez 2026
+
+### 🔒 Segurança
+- Um backup ou Excel manipulado já não consegue correr código nem meter HTML na página, em nenhum campo dos registos ou das referências. Antes conseguia pela quantidade, pela data, pelo UUID e por valores em lista
+- A quantidade de kanbans é sempre um inteiro: um texto neste campo estragava as somas
+- Bibliotecas de Excel e PDF atualizadas (SheetJS 0.20.3, jsPDF 4.2.1, autotable 5.0.9), por falhas de segurança conhecidas nas antigas. Vão dentro do `index.html` (2 MB): importar e exportar funciona sem internet, também com o ficheiro aberto localmente
+
+### 💾 Dados
+- Registos e referências passam do `localStorage` para o IndexedDB, sem o limite de 12 000 a 13 000 registos. A passagem é automática no primeiro arranque
+- **Importar backup** junta os registos aos atuais, sem repetir. Substituir continua possível, com uma confirmação própria
+- Se uma gravação falhar, a app avisa e desfaz a alteração: antes dizia «Registo adicionado com sucesso» na mesma
+- Se os dados guardados não abrirem, a app não grava nada por cima deles
+
+### 🐛 Correções
+- As mensagens já não mostram `<strong>` como texto
+
+---
+
 ## v5.2.1 — 25 Dez 2026
 
 ### 📟 Painel e-ink
