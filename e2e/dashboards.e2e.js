@@ -151,3 +151,98 @@ async function expectOrigemBotoesVisiveis(page) {
     const n = await page.locator('#containerBotoesOrigemGestao button').count();
     assert.ok(n > 0, 'botões de origem da Gestão continuam a ser desenhados');
 }
+
+describe('Só o dashboard à vista é desenhado (v4.37.0)', () => {
+    test('escondidos não são refeitos; ao abrir mostram os dados atuais', async () => {
+        const { context, page, erros } = await abrirApp(browser, url, {
+            storage: { ...REFERENCIAS, kanban_registos: seed() },
+        });
+        const contar = () => page.evaluate(() => ({ ...window.__desenhos }));
+        const acrescentar = i => page.evaluate(async r => { registos.push(r); await atualizarInterface(); },
+            criarRegisto(i, { data: '2026-09-23' }));
+        try {
+            await page.evaluate(() => {
+                window.__desenhos = { Operacional: 0, Gestao: 0, Qualidade: 0 };
+                for (const nome of Object.keys(window.__desenhos)) {
+                    const original = window['atualizarDashboard' + nome];
+                    window['atualizarDashboard' + nome] = () => { window.__desenhos[nome]++; original(); };
+                }
+            });
+            await acrescentar(10); // no separador Registos
+            assert.deepEqual(await contar(), { Operacional: 0, Gestao: 0, Qualidade: 0 });
+
+            await page.click('#mainTabDashboards');
+            assert.deepEqual(await contar(), { Operacional: 1, Gestao: 0, Qualidade: 0 });
+            assert.equal(await page.textContent('#opRegistosHoje'), '2');
+
+            await page.click('#dashTabGestao');
+            assert.equal(await page.textContent('#gestaoTotalRegistos'), '4');
+            await page.click('#dashTabQualidade');
+            assert.equal(await page.textContent('#qualRegistosPeriodo'), '4');
+            await page.click('#dashTabGestao');
+            assert.deepEqual(await contar(), { Operacional: 1, Gestao: 1, Qualidade: 1 }, 'sem alterações não se refaz');
+
+            await acrescentar(11); // com o de Gestão aberto
+            assert.equal(await page.textContent('#gestaoTotalRegistos'), '5', 'o que está à vista atualiza logo');
+            await page.click('#dashTabOperacional');
+            assert.equal(await page.textContent('#opRegistosHoje'), '3');
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+});
+
+describe('Gráficos com o teclado (v4.37.0)', () => {
+    test('Tab chega às barras com dados, Enter/Espaço abre o detalhe, Esc fecha e devolve o foco', async () => {
+        const { context, page, erros } = await abrirApp(browser, url, {
+            storage: { ...REFERENCIAS, kanban_registos: seed() },
+        });
+        const aberto = () => page.evaluate(() => !document.getElementById('modalDetalheGrafico').classList.contains('hidden'));
+        const foco = () => page.evaluate(() => document.activeElement.getAttribute('title'));
+        try {
+            await page.click('#mainTabDashboards');
+            const comDados = page.locator('#dashOperacional .barra-hover[role="button"][tabindex="0"]');
+            assert.ok(await comDados.count() >= 4);
+            assert.equal(await page.locator('#dashOperacional .barra-hover[title^="8h: 0 registos"]').getAttribute('tabindex'), '-1', 'barra vazia fora do Tab');
+
+            await comDados.first().focus();
+            const titulo = await foco();
+            await page.keyboard.press('Enter');
+            assert.equal(await aberto(), true);
+            assert.equal(await foco(), 'Fechar', 'o foco entra no detalhe');
+            await page.keyboard.press('Tab');
+            assert.equal(await page.evaluate(() => !!document.activeElement.closest('#modalDetalheGrafico')), true, 'o Tab não sai do detalhe');
+            await page.keyboard.press('Escape');
+            assert.equal(await aberto(), false);
+            assert.equal(await foco(), titulo, 'o foco volta à barra');
+            await page.keyboard.press('Space');
+            assert.equal(await aberto(), true);
+            await page.click('#modalDetalheGrafico [title="Fechar"]');
+            assert.equal(await foco(), titulo);
+
+            await page.click('#dashTabQualidade');
+            await page.locator('.erro-cartao').first().focus();
+            await page.keyboard.press('Enter');
+            assert.match(await page.textContent('#modalDetalheTitle'), /^Erro — /);
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+});
+
+describe('Filtros do Histórico (v4.37.0)', () => {
+    test('cada campo tem a sua etiqueta', async () => {
+        const { context, page, erros } = await abrirApp(browser, url, { storage: { ...REFERENCIAS } });
+        try {
+            for (const [nome, id] of [['Data Início', 'histDataInicio'], ['Data Fim', 'histDataFim'], ['Origem', 'histOrigem'],
+                ['Serviço', 'histServico'], ['Artigo', 'histArtigo'], ['Tipo de Erro', 'histTipoErro']]) {
+                assert.equal(await page.locator(`label[for="${id}"]`).textContent(), nome);
+            }
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+});

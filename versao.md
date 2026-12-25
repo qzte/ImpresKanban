@@ -4,6 +4,28 @@
 
 ---
 
+## v4.37.0 — 25 Dez 2026
+
+### 📴 Excel e PDF sem internet
+
+- **Exportar e importar passam a funcionar sempre, também com o ficheiro aberto localmente.** O SheetJS, o jsPDF e o autotable vinham da internet; o Service Worker guardava-os, mas não existe em `file://`, por isso sem ligação não havia Excel nem PDF. Agora vão dentro do `index.html` (mesmas versões, byte a byte), que passa de 0,6 para 2 MB. Só são executados quando são precisos.
+- **O CSP deixa de aceitar scripts de fora:** `cdnjs.cloudflare.com` e `cdn.sheetjs.com` saem de `script-src`; as três bibliotecas são autorizadas pelo hash.
+- Novo `scripts/bibliotecas.js` (embute o que está em `bibliotecas/`) e `test/bibliotecas.test.js` (falha se divergirem).
+
+### ⚡ Desempenho
+
+- **Só o dashboard à vista é desenhado.** Cada registo gravado, editado ou eliminado refazia os três, mesmo escondidos. Os outros atualizam-se ao abrir.
+- **O dashboard de Qualidade abre mais depressa:** a data de cada registo é convertida uma vez, e não a cada comparação da ordenação. O resultado é o mesmo.
+
+### ⌨️ Teclado e leitores de ecrã (sem mudar o aspeto)
+
+- As barras dos gráficos com dados, os cartões de tipo de erro e «Clique para expandir» (referências) chegam-se com Tab e abrem com Enter ou Espaço.
+- O detalhe do gráfico recebe o foco ao abrir, não o deixa sair, e devolve-o à barra ao fechar.
+- Os filtros do Histórico têm a etiqueta ligada ao campo.
+- **Testes:** `e2e/csp.e2e.js` (`file://` sem rede: exporta Excel e PDF), `e2e/dashboards.e2e.js` (desenho só do que está à vista, teclado, etiquetas).
+
+---
+
 ## v4.36.2 — 23 Dez 2026
 
 ### 📟 Painel e-ink: recuperar de uma gravação falhada

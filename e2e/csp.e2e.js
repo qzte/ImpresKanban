@@ -1,22 +1,17 @@
 // Content-Security-Policy (v4.20.0): confirma que a política declarada em
-// <meta> não bloqueia nada que a app precise de facto — em especial os 3
-// scripts de CDN (xlsx.js, jsPDF, autotable), a única coisa que script-src
-// permite fora de 'self'. Corre com bytes idênticos aos da CDN (ver
-// e2e/fixtures/README.md), por isso testa o comportamento real das
-// bibliotecas sob esta política, não uma cópia simplificada.
+// <meta> não bloqueia nada que a app precise — em especial as 3 bibliotecas
+// embutidas (xlsx.js, jsPDF, autotable; v4.37.0), que só correm porque o
+// SHA-256 do conteúdo está em script-src — e que bloqueia o que é injetado.
 //
 // Os outros ficheiros e2e/*.e2e.js já cobrem, sem o saberem, que o CSP não
-// bloqueia os <script>/<style> inline (autorizados por hash desde a
-// v4.35.0/v4.36.0), os ~490 data-estilo, as ações data-acao nem os downloads via
-// <a download>: usam abrirApp() normal (sem servirFixturesCDN) e todos
-// fazem assert.deepEqual(erros, []), e erros inclui agora violações de CSP
-// (ver helpers.js). Este ficheiro cobre só o que só existe com a CDN.
+// bloqueia os <script>/<style> inline, os ~490 data-estilo, as ações
+// data-acao nem os downloads via <a download>: todos fazem
+// assert.deepEqual(erros, []), e erros inclui violações de CSP (ver helpers.js).
 
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
-const fs = require('fs');
-const { iniciarServidor, abrirApp, REFERENCIAS, FIXTURES_DIR, extrairURLsCDNLibs, chromium } = require('./helpers');
+const { iniciarServidor, abrirApp, REFERENCIAS, FIXTURES_DIR, lerCodigoDaApp, chromium } = require('./helpers');
 
 let browser, servidor, url;
 before(async () => {
@@ -29,7 +24,7 @@ after(async () => {
 });
 
 describe('Content-Security-Policy', () => {
-    test('a política está declarada e cobre os 3 domínios de CDN usados', async () => {
+    test('a política está declarada e script-src não aceita nenhum domínio externo', async () => {
         const { context, page, erros } = await abrirApp(browser, url);
         try {
             const conteudo = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
@@ -37,12 +32,9 @@ describe('Content-Security-Policy', () => {
             for (const diretiva of ["default-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'"]) {
                 assert.ok(conteudo.includes(diretiva), `falta "${diretiva}"`);
             }
-            // As 3 URLs de CDN_LIBS têm de estar cobertas por script-src
+            // v4.37.0: as bibliotecas estão no próprio ficheiro, autorizadas por hash
             const scriptSrc = /script-src([^;]*)/.exec(conteudo)[1];
-            for (const urlCDN of extrairURLsCDNLibs()) {
-                const origem = new URL(urlCDN).origin;
-                assert.ok(scriptSrc.includes(origem), `script-src não cobre ${origem}`);
-            }
+            assert.doesNotMatch(scriptSrc, /https?:/);
             assert.deepEqual(erros, []);
         } finally {
             await context.close();
@@ -76,7 +68,7 @@ describe('Content-Security-Policy', () => {
     test('não há handlers inline e cada data-acao / data-ao-mudar aponta para uma função', async () => {
         // Fonte inteira (inclui os templates de JS que geram HTML): nenhum
         // atributo on*="…" — o CSP recusava-os e o botão deixava de funcionar
-        const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+        const html = lerCodigoDaApp();
         const semComentarios = html.replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*(\/\/|\*).*$/gm, '');
         const handlers = semComentarios.match(/\son[a-z]+="[^"]/g) || [];
         assert.deepEqual(handlers, [], 'handlers inline em index.html');
@@ -146,13 +138,13 @@ describe('Content-Security-Policy', () => {
     });
 
     test('não há style="" no código (só data-estilo)', async () => {
-        const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+        const html = lerCodigoDaApp();
         const semComentarios = html.replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*(\/\/|\*).*$/gm, '');
         assert.deepEqual(semComentarios.match(/(^|[^-\w])style="/gm) || [], [], 'style="" em index.html (usar data-estilo)');
     });
 
     test('Importar Referências: xlsx.js lê o ficheiro real sob CSP, sem violações', async () => {
-        const { context, page, erros } = await abrirApp(browser, url, { servirFixturesCDN: true });
+        const { context, page, erros } = await abrirApp(browser, url);
         try {
             await page.setInputFiles('#fileReferencia', path.join(FIXTURES_DIR, 'referencias-exemplo.xlsx'));
             await page.waitForFunction(() => typeof XLSX !== 'undefined' && tArtigo.length === 2);
@@ -177,7 +169,6 @@ describe('Content-Security-Policy', () => {
         const { criarRegisto } = require('./helpers');
         const { context, page, erros } = await abrirApp(browser, url, {
             storage: { ...REFERENCIAS, kanban_registos: [criarRegisto(1)] },
-            servirFixturesCDN: true,
         });
         try {
             await page.click('#mainTabGestao');
@@ -199,7 +190,6 @@ describe('Content-Security-Policy', () => {
         const registos = Array.from({ length: 5 }, (_, i) => criarRegisto(i, { data: '2026-09-1' + i }));
         const { context, page, erros } = await abrirApp(browser, url, {
             storage: { ...REFERENCIAS, kanban_registos: registos },
-            servirFixturesCDN: true,
         });
         try {
             await page.click('#mainTabRelatorios');
@@ -214,6 +204,34 @@ describe('Content-Security-Policy', () => {
             const bytes = require('fs').statSync(await download.path()).size;
             assert.ok(bytes > 1000, 'PDF gerado tem conteúdo real, não está vazio');
             assert.deepEqual(erros, [], 'jsPDF/autotable não violam o CSP (ex.: eval interno)');
+        } finally {
+            await context.close();
+        }
+    });
+
+    // v4.37.0: é assim que a app é usada (ficheiro descarregado), e aí não há
+    // Service Worker que guarde nada — antes, sem internet, não exportava
+    test('aberta por file:// e sem internet: exporta Excel e PDF sem pedir nada à rede', async () => {
+        const { criarRegisto } = require('./helpers');
+        const ficheiro = require('url').pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
+        const { context, page, erros } = await abrirApp(browser, ficheiro, {
+            storage: { ...REFERENCIAS, kanban_registos: [criarRegisto(1, { data: '2026-09-10' })] },
+        });
+        const pedidos = [];
+        page.on('request', r => { if (/^https?:/.test(r.url())) pedidos.push(r.url()); });
+        try {
+            assert.equal(await page.evaluate(() => typeof XLSX + typeof window.jspdf), 'undefinedundefined',
+                'as bibliotecas só correm quando são precisas');
+            await page.click('#mainTabGestao');
+            const [excel] = await Promise.all([page.waitForEvent('download'), page.click('#btnExportar')]);
+            assert.match(excel.suggestedFilename(), /\.xlsx$/);
+            await page.click('#mainTabRelatorios');
+            await page.click('button[data-acao="selecionarPeriodoMensal"][data-arg="atual"]');
+            await page.waitForFunction(() => !document.getElementById('btnGerarMensal').disabled);
+            const [pdf] = await Promise.all([page.waitForEvent('download'), page.click('#btnGerarMensal')]);
+            assert.match(pdf.suggestedFilename(), /\.pdf$/);
+            assert.deepEqual(pedidos, []);
+            assert.deepEqual(erros, []);
         } finally {
             await context.close();
         }

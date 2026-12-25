@@ -2,7 +2,7 @@
 //
 // - Servidor estático mínimo (sem dependências) sobre a raiz do repositório
 // - Página com relógio fixo, fuso/idioma de Portugal, Service Worker
-//   bloqueado e pedidos externos (CDN/Google Fonts) cortados: os testes não
+//   bloqueado e pedidos externos (Google Fonts) cortados: os testes não
 //   dependem de rede e o resultado não muda com o dia em que o CI corre
 // - Erros de página, console.error e violações de CSP (evento
 //   securitypolicyviolation) são recolhidos no mesmo array `erros` — os
@@ -23,23 +23,11 @@ const MIME = {
     '.png': 'image/png',
 };
 
-// URLs da CDN (window.CDN_LIBS em index.html) → ficheiro local em
-// e2e/fixtures/cdn-libs/. São bytes idênticos ao que está na CDN — só o pedido
-// de rede é local, o resto do teste (SRI, parsing, CSP) corre sobre o
-// ficheiro real (ver e2e/fixtures/README.md para a proveniência e o hash).
-function extrairURLsCDNLibs() {
-    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    const bloco = /window\.CDN_LIBS\s*=\s*\{([\s\S]*?)\n {8}\};/.exec(html);
-    if (!bloco) throw new Error('window.CDN_LIBS não encontrado em index.html');
-    return [...bloco[1].matchAll(/src:\s*'([^']+)'/g)].map(m => m[1]);
-}
-
-function mapaFixturesCDN() {
-    const mapa = {};
-    for (const url of extrairURLsCDNLibs()) {
-        mapa[url] = path.join(__dirname, 'fixtures', 'cdn-libs', path.basename(url));
-    }
-    return mapa;
+// Código do index.html sem as bibliotecas embutidas (v4.37.0): os testes que
+// procuram padrões no nosso código não devem tropeçar em código de terceiros
+function lerCodigoDaApp() {
+    return fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')
+        .replace(/^<script type="text\/plain" id="biblioteca-[\s\S]*?<\/script>$/gm, '');
 }
 
 // Quarta-feira: não é o dia do backup semanal (BACKUP_DIA_SEMANA = sexta),
@@ -112,14 +100,9 @@ function criarRegisto(i, extra = {}) {
  * @param {Date} [opcoes.agora] - data/hora fixa do relógio da página
  * @param {boolean} [opcoes.aceitarDialogos] - aceitar confirm() abertos durante
  *   o próprio arranque (sem handler, o Playwright cancela-os)
- * @param {boolean} [opcoes.servirFixturesCDN] - responder aos 3 pedidos para
- *   cdn.sheetjs.com (xlsx.js) e cdnjs.cloudflare.com (jsPDF, autotable) com os ficheiros locais
- *   em e2e/fixtures/cdn-libs/, em vez de os cortar como o resto da rede
- *   externa. Necessário para testar Importar/Exportar Excel e Relatórios PDF
- *   sem depender da CDN estar acessível (ver e2e/csp.e2e.js)
  */
 async function abrirApp(browser, url, {
-    storage = {}, agora = DATA_PADRAO, aceitarDialogos = false, servirFixturesCDN = false,
+    storage = {}, agora = DATA_PADRAO, aceitarDialogos = false,
 } = {}) {
     const context = await browser.newContext({
         serviceWorkers: 'block',
@@ -128,20 +111,9 @@ async function abrirApp(browser, url, {
         timezoneId: 'Europe/Lisbon',
     });
 
-    // Playwright corre os handlers de route pela ordem INVERSA de registo (o
-    // último registado tem prioridade) — por isso o bloqueio geral de rede
-    // externa é registado primeiro, e as fixtures da CDN (quando pedidas)
-    // depois, para ficarem por cima desse bloqueio só para essas 3 URLs
+    // Rede externa cortada: a app tem de fazer tudo sem internet, incluindo
+    // Excel e PDF (bibliotecas embutidas em index.html, v4.37.0)
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
-    if (servirFixturesCDN) {
-        for (const [urlCDN, ficheiro] of Object.entries(mapaFixturesCDN())) {
-            await context.route(urlCDN, route => route.fulfill({
-                status: 200,
-                contentType: 'text/javascript; charset=utf-8',
-                body: fs.readFileSync(ficheiro),
-            }));
-        }
-    }
 
     const page = await context.newPage();
     await page.clock.setFixedTime(agora);
@@ -201,5 +173,5 @@ const FIXTURES_DIR = path.join(__dirname, 'fixtures');
 
 module.exports = {
     iniciarServidor, abrirApp, lerStorageJSON, criarRegisto, REFERENCIAS, DATA_PADRAO, chromium,
-    FIXTURES_DIR, extrairURLsCDNLibs,
+    FIXTURES_DIR, lerCodigoDaApp,
 };
