@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Hashes dos <script> e <style> inline no Content-Security-Policy de index.html.
+// Hashes dos <script> e <style> inline no Content-Security-Policy de index.html
+// e dos <script> de v5/index.html (lá os estilos inline são permitidos, v5.4.0).
 //
 // O CSP não tem 'unsafe-inline' em script-src (v4.35.0) nem em style-src
 // (v4.36.0): o browser só usa um <script> ou <style> inline se o SHA-256 do
@@ -18,7 +19,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { extrairScriptsInline } = require('./lib/extract-scripts.js');
 
-const INDEX_HTML = path.join(__dirname, '..', 'index.html');
+const RAIZ = path.join(__dirname, '..');
 
 // Mesmas defesas que extrairScriptsInline: só tags no início de linha, sem atributos
 function extrairStylesInline(html) {
@@ -32,27 +33,32 @@ const DIRETIVAS = [
     { nome: 'style-src', blocos: extrairStylesInline, tag: '<style>' },
 ];
 
+const PAGINAS = [
+    { pagina: 'index.html', diretivas: DIRETIVAS },
+    { pagina: 'v5/index.html', diretivas: DIRETIVAS.filter(d => d.nome === 'script-src') },
+];
+
 function regexDiretiva(nome) {
     // A linha "<nome> ...;" dentro do <meta http-equiv="Content-Security-Policy">
     return new RegExp(`(<meta http-equiv="Content-Security-Policy" content="[^"]*?${nome} )([^;"]*)(;)`);
 }
 
-function main() {
-    const atualizar = process.argv.includes('--atualizar');
-    let html = fs.readFileSync(INDEX_HTML, 'utf8');
+function verificar(pagina, diretivas, atualizar) {
+    const ficheiro = path.join(RAIZ, pagina);
+    let html = fs.readFileSync(ficheiro, 'utf8');
     let falhou = false;
     let mudou = false;
 
-    for (const { nome, blocos, tag } of DIRETIVAS) {
+    for (const { nome, blocos, tag } of diretivas) {
         const esperados = blocos(html).map(sha256);
         if (esperados.length === 0) {
-            console.error(`❌ Nenhum ${tag} inline encontrado em index.html — extração falhou?`);
+            console.error(`❌ Nenhum ${tag} inline encontrado em ${pagina} — extração falhou?`);
             process.exit(1);
         }
         const regex = regexDiretiva(nome);
         const m = regex.exec(html);
         if (!m) {
-            console.error(`❌ Não encontrei ${nome} no <meta> do Content-Security-Policy de index.html`);
+            console.error(`❌ Não encontrei ${nome} no <meta> do Content-Security-Policy de ${pagina}`);
             process.exit(1);
         }
         const fontes = m[2].trim().split(/\s+/);
@@ -64,20 +70,26 @@ function main() {
         const certo = atuais.length === esperados.length && esperados.every(h => atuais.includes(h));
 
         if (certo) {
-            console.log(`✅ CSP: os ${esperados.length} ${tag} inline de index.html têm o hash certo em ${nome}`);
+            console.log(`✅ CSP: os ${esperados.length} ${tag} inline de ${pagina} têm o hash certo em ${nome}`);
         } else if (atualizar) {
-            const outras = fontes.filter(f => !f.startsWith("'sha256-") && f !== "'self'");
-            html = html.replace(regex, `$1${["'self'", ...esperados, ...outras].join(' ')}$3`);
+            const outras = fontes.filter(f => !f.startsWith("'sha256-") && f !== "'self'" && f !== "'none'");
+            html = html.replace(regex, `$1${[...(fontes.includes("'self'") ? ["'self'"] : []), ...esperados, ...outras].join(' ')}$3`);
             mudou = true;
-            console.log(`✅ CSP: hashes de ${esperados.length} ${tag} inline atualizados em ${nome}`);
+            console.log(`✅ CSP: hashes de ${esperados.length} ${tag} inline de ${pagina} atualizados em ${nome}`);
         } else {
             falhou = true;
-            console.error(`❌ CSP: os hashes dos ${tag} inline em ${nome} não correspondem ao código.`);
+            console.error(`❌ CSP: os hashes dos ${tag} inline de ${pagina} em ${nome} não correspondem ao código.`);
         }
     }
 
-    if (mudou) fs.writeFileSync(INDEX_HTML, html);
-    if (falhou) {
+    if (mudou) fs.writeFileSync(ficheiro, html);
+    return !falhou;
+}
+
+function main() {
+    const atualizar = process.argv.includes('--atualizar');
+    const certos = PAGINAS.map(({ pagina, diretivas }) => verificar(pagina, diretivas, atualizar));
+    if (certos.includes(false)) {
         console.error('   O browser ia recusar esse bloco (app parada ou sem estilos).');
         console.error('   Corra: node scripts/csp-hashes.js --atualizar');
         process.exit(1);

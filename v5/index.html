@@ -2,14 +2,40 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
+    <!-- Content-Security-Policy (v5.4.0): segunda barreira além do escapeHTML().
+         Só correm os <script> cujo SHA-256 está em script-src; código que
+         entre por um backup ou por um erro novo é recusado, e a página não
+         consegue enviar dados para fora. Ao mudar um <script>, correr
+         `node scripts/csp-hashes.js --atualizar` (o CI verifica).
+         Os estilos inline continuam permitidos: não correm código. -->
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'none';
+        script-src 'sha256-VyPLyT2Kdgsfwgoq1heZm+Vr4JpVxHvMjZlvLxO2/MY=' 'sha256-+GGveQm6vmYPVNpVcw02ec1YX9AouSEMX4hDzB40AsM=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'unsafe-inline';
+        font-src data:;
+        img-src 'self' data:;
+        connect-src 'none';
+        object-src 'none';
+        base-uri 'none';
+        form-action 'none';
+        worker-src 'self';
+        manifest-src 'self';
+    ">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Análise KPI - Manutenção Kanban v5.3.0</title>
+    <title>Análise KPI - Manutenção Kanban v5.4.0</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#17302B">
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v5.3.0
+           KANBAN KPI ANALYZER v5.4.0
            Healthcare Professional Interface
+           
+           VERSÃO 5.4.0 - Segunda barreira e indicador de backup (25 Dez 2026)
+           ------------------------------------------------
+           🔒 Content-Security-Policy: só corre o código da app
+           💾 Indicador de backup verde só com um backup em ficheiro
+           🐛 Duas janelas abertas já não apagam registos uma à outra ao
+              mudar de separador
            
            VERSÃO 5.3.0 - Segurança e dados (25 Dez 2026)
            ------------------------------------------------
@@ -1257,6 +1283,12 @@
         .grafico-clickable:hover {
             filter: brightness(1.12);
         }
+
+        /* Eram onmouseover/onmouseout, que o CSP não deixa (v5.4.0).
+           !important só onde o style do elemento tem a mesma propriedade. */
+        .grafico-clickable.barra-hover:hover { filter: brightness(1.15); transform: translateY(-4px); }
+        .erro-segmento:hover { opacity: 1; filter: brightness(1.15); }
+        .grafico-clickable.erro-cartao:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important; transform: translateX(3px); }
     
         /* =====================================================
            IDENTIDADE VISUAL v5.0.0
@@ -1316,13 +1348,13 @@
         .btn-origem-toggle span:first-child:not(.count-badge) { display: none; }
         .btn-origem-toggle:not(.active) { background: #fff !important; color: var(--text-secondary) !important; opacity: 1 !important; border-style: dashed !important; }
         .btn-origem-toggle .count-badge { background: none !important; font-size: 1rem !important; padding: 0 !important; }
-        button.btn-sm[onclick*="filtroRapido"] { background: #fff !important; color: var(--tinta) !important; border: 1px solid #7C8D87; }
-        button.btn-sm[onclick*="filtroRapido"]:hover { background: var(--kanban) !important; }
+        button.btn-sm[data-acao*="filtroRapido"] { background: #fff !important; color: var(--tinta) !important; border: 1px solid #7C8D87; }
+        button.btn-sm[data-acao*="filtroRapido"]:hover { background: var(--kanban) !important; }
         #dashOperacional > div, #dashGestao > div, #dashQualidade > div { border-left-width: 0 !important; }
         #dashGestao h4 > span, #dashQualidade h4 > span { display: none !important; }
         :focus-visible { outline: 3px solid #1F5FA8 !important; outline-offset: 2px; }
         header :focus-visible, [aria-label="Secções da aplicação"] :focus-visible { outline-color: var(--kanban) !important; outline-offset: -4px; }
-        .btn[onclick*="Periodo"][style], #btnGerarMensal, #btnGerarAnual { opacity: 1 !important; }
+        .btn[data-acao*="Periodo"][style], #btnGerarMensal, #btnGerarAnual { opacity: 1 !important; }
         #tabRelatorios [style*="linear-gradient"] { background: var(--tinta) !important; box-shadow: none !important; }
         #tabRelatorios p[style*="rgba(255,255,255"] { color: #E4EAE7 !important; }
         #tabRelatorios .btn:disabled { background: #3C4F4A !important; color: #E4EAE7 !important; }
@@ -1390,7 +1422,7 @@
         // ==========================================
         // VERSÃO DA APLICAÇÃO (ATUALIZAR APENAS AQUI!)
         // ==========================================
-        const APP_VERSION = '5.3.0';
+        const APP_VERSION = '5.4.0';
         
         // Atualizar título da página
         document.title = `Análise KPI - Manutenção Kanban v${APP_VERSION}`;
@@ -1558,23 +1590,23 @@
         <div class="container" style="padding-top: 0; padding-bottom: 0;">
             <h1>Análise KPI - Manutenção Kanban</h1>
             <p class="subtitle">Sistema de Dupla Caixa para Gestão de Stock</p>
-            <span id="appVersionDisplay" class="version">v5.3.0</span>
+            <span id="appVersionDisplay" class="version">v5.4.0</span>
         </div>
     </header>
     <div class="container" role="main">
 
         <!-- Tabs Principais -->
         <div role="tablist" aria-label="Secções da aplicação" style="display: flex; gap: 1.5rem; margin-bottom: var(--space-xl); border-bottom: 3px solid var(--border); background: var(--bg-secondary); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-lg) var(--radius-lg) 0 0;">
-            <button class="main-tab active" onclick="mudarTabPrincipal('operacoes')" role="tab" aria-controls="tabOperacoes" id="mainTabOperacoes">
+            <button class="main-tab active" data-acao="mudarTabPrincipal" data-arg="operacoes" role="tab" aria-controls="tabOperacoes" id="mainTabOperacoes">
                 Registos
             </button>
-            <button class="main-tab" onclick="mudarTabPrincipal('dashboards')" role="tab" aria-controls="tabDashboards" id="mainTabDashboards">
+            <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="dashboards" role="tab" aria-controls="tabDashboards" id="mainTabDashboards">
                 Dashboards
             </button>
-            <button class="main-tab" onclick="mudarTabPrincipal('relatorios')" role="tab" aria-controls="tabRelatorios" id="mainTabRelatorios">
+            <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="relatorios" role="tab" aria-controls="tabRelatorios" id="mainTabRelatorios">
                 Relatórios
             </button>
-            <button class="main-tab" onclick="mudarTabPrincipal('gestao')" role="tab" aria-controls="tabGestao" id="mainTabGestao">
+            <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="gestao" role="tab" aria-controls="tabGestao" id="mainTabGestao">
                 Gestão dos Dados
             </button>
         </div>
@@ -1584,13 +1616,13 @@
             
             <!-- Sub-tabs para Registos -->
             <div role="tablist" aria-label="Registos" style="display: flex; gap: 0.5rem; margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border); align-items: center;">
-                <button class="dashboard-tab active" role="tab" aria-controls="opIdentificacao" id="opTabIdentificacao" onclick="mudarOpTab('identificacao')" style="background: none; border: none; padding: 0.75rem 1.5rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s;">
+                <button class="dashboard-tab active" role="tab" aria-controls="opIdentificacao" id="opTabIdentificacao" data-acao="mudarOpTab" data-arg="identificacao" style="background: none; border: none; padding: 0.75rem 1.5rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s;">
                     Identificação
                 </button>
-                <button class="dashboard-tab" role="tab" aria-controls="opBatch" id="opTabBatch" onclick="mudarOpTab('batch')" style="background: none; border: none; padding: 0.75rem 1.5rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s;">
+                <button class="dashboard-tab" role="tab" aria-controls="opBatch" id="opTabBatch" data-acao="mudarOpTab" data-arg="batch" style="background: none; border: none; padding: 0.75rem 1.5rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s;">
                     Batch (Múltiplos Artigos)
                 </button>
-                <button class="dashboard-tab" role="tab" aria-controls="opHistorico" id="opTabHistorico" onclick="mudarOpTab('historico')" style="background: none; border: none; padding: 0.75rem 1.5rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s;">
+                <button class="dashboard-tab" role="tab" aria-controls="opHistorico" id="opTabHistorico" data-acao="mudarOpTab" data-arg="historico" style="background: none; border: none; padding: 0.75rem 1.5rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s;">
                     Histórico
                 </button>
             </div>
@@ -1692,10 +1724,10 @@
                     <button type="submit" class="btn btn-primary">
                         Adicionar Registo
                     </button>
-                    <button type="button" class="btn btn-secondary" onclick="limparFormulario()">
+                    <button type="button" class="btn btn-secondary" data-acao="limparFormulario">
                         Limpar Formulário
                     </button>
-                    <button type="button" id="btnCancelarEdicao" class="btn btn-danger hidden" onclick="cancelarEdicao()">
+                    <button type="button" id="btnCancelarEdicao" class="btn btn-danger hidden" data-acao="cancelarEdicao">
                         Cancelar Edição
                     </button>
                 </div>
@@ -1714,13 +1746,13 @@
 
                 <!-- Seletor de Modo Batch -->
                 <div style="display: flex; gap: 1rem; margin-bottom: var(--space-lg); background: var(--bg-secondary); padding: var(--space-md); border-radius: var(--radius-md);">
-                    <button id="batchModeArtigos" aria-pressed="true" onclick="mudarModoBatch('artigos')"
+                    <button id="batchModeArtigos" aria-pressed="true" data-acao="mudarModoBatch" data-arg="artigos"
                         style="flex: 1; padding: 0.85rem 1rem; border: 2px solid var(--accent-primary); background: var(--accent-primary); color: white; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
                         
                         <span>Múltiplos Artigos</span>
                         <span style="font-size: 0.75rem; opacity: 0.85;">Mesmo serviço → vários artigos</span>
                     </button>
-                    <button id="batchModeServicos" aria-pressed="false" onclick="mudarModoBatch('servicos')"
+                    <button id="batchModeServicos" aria-pressed="false" data-acao="mudarModoBatch" data-arg="servicos"
                         style="flex: 1; padding: 0.85rem 1rem; border: 2px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
                         
                         <span>Múltiplos Serviços</span>
@@ -1783,7 +1815,7 @@
                     <div style="background: var(--bg-card); padding: var(--space-lg); border-radius: var(--radius-md); margin-bottom: var(--space-lg);">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md);">
                             <h3 style="margin: 0; color: var(--text-primary); font-size: 1rem; font-weight: 600;">Artigos a Adicionar</h3>
-                            <button type="button" class="btn btn-secondary" onclick="adicionarLinhaArtigo()" style="padding: 0.5rem 1rem;">
+                            <button type="button" class="btn btn-secondary" data-acao="adicionarLinhaArtigo" style="padding: 0.5rem 1rem;">
                                 Adicionar Artigo
                             </button>
                         </div>
@@ -1795,10 +1827,10 @@
 
                     <!-- Botões de Ação -->
                     <div class="button-group">
-                        <button type="button" class="btn btn-primary" onclick="processarBatch()" id="btnProcessarBatch">
+                        <button type="button" class="btn btn-primary" data-acao="processarBatch" id="btnProcessarBatch">
                             Processar Batch (<span id="batchContador">0</span> artigos)
                         </button>
-                        <button type="button" class="btn btn-secondary" onclick="limparBatch()">Limpar Tudo</button>
+                        <button type="button" class="btn btn-secondary" data-acao="limparBatch">Limpar Tudo</button>
                     </div>
                 </div>
 
@@ -1864,7 +1896,7 @@
                     <div style="background: var(--bg-card); padding: var(--space-lg); border-radius: var(--radius-md); margin-bottom: var(--space-lg);">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md);">
                             <h3 style="margin: 0; color: var(--text-primary); font-size: 1rem; font-weight: 600;">Serviços a Registar</h3>
-                            <button type="button" class="btn btn-secondary" onclick="adicionarLinhaServico()" style="padding: 0.5rem 1rem;">
+                            <button type="button" class="btn btn-secondary" data-acao="adicionarLinhaServico" style="padding: 0.5rem 1rem;">
                                 Adicionar Serviço
                             </button>
                         </div>
@@ -1876,10 +1908,10 @@
 
                     <!-- Botões de Ação Serviços -->
                     <div class="button-group">
-                        <button type="button" class="btn btn-primary" onclick="processarBatchServicos()" id="btnProcessarBatchServicos">
+                        <button type="button" class="btn btn-primary" data-acao="processarBatchServicos" id="btnProcessarBatchServicos">
                             Processar Batch (<span id="batchServicosContador">0</span> serviços)
                         </button>
-                        <button type="button" class="btn btn-secondary" onclick="limparBatchServicos()">Limpar Tudo</button>
+                        <button type="button" class="btn btn-secondary" data-acao="limparBatchServicos">Limpar Tudo</button>
                     </div>
                 </div>
 
@@ -1897,10 +1929,10 @@
                     
                     <h2 class="card-title">Histórico de Registos</h2>
                     <div style="margin-left: auto; display: flex; gap: 0.5rem;">
-                        <button class="btn btn-primary" onclick="aplicarFiltrosHistorico()" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                        <button class="btn btn-primary" data-acao="aplicarFiltrosHistorico" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
                             Pesquisar
                         </button>
-                        <button class="btn btn-secondary" onclick="limparFiltrosHistorico()" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                        <button class="btn btn-secondary" data-acao="limparFiltrosHistorico" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
                             Limpar Filtros
                         </button>
                     </div>
@@ -2010,16 +2042,16 @@
 
             <!-- Sub-tabs dos Dashboards -->
             <div role="tablist" aria-label="Dashboards" style="display: flex; gap: 1rem; margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border); padding-bottom: var(--space-sm);">
-                <button class="dashboard-tab active" onclick="mudarDashboard('operacional')" role="tab" aria-controls="dashOperacional" id="dashTabOperacional">
+                <button class="dashboard-tab active" data-acao="mudarDashboard" data-arg="operacional" role="tab" aria-controls="dashOperacional" id="dashTabOperacional">
                     Operacional
                 </button>
-                <button class="dashboard-tab" onclick="mudarDashboard('gestao')" role="tab" aria-controls="dashGestao" id="dashTabGestao">
+                <button class="dashboard-tab" data-acao="mudarDashboard" data-arg="gestao" role="tab" aria-controls="dashGestao" id="dashTabGestao">
                     Gestão
                 </button>
-                <button class="dashboard-tab" onclick="mudarDashboard('qualidade')" role="tab" aria-controls="dashQualidade" id="dashTabQualidade">
+                <button class="dashboard-tab" data-acao="mudarDashboard" data-arg="qualidade" role="tab" aria-controls="dashQualidade" id="dashTabQualidade">
                     Qualidade
                 </button>
-                <button class="dashboard-tab" onclick="mudarDashboard('perdas')" role="tab" aria-controls="dashPerdas" id="dashTabPerdas">
+                <button class="dashboard-tab" data-acao="mudarDashboard" data-arg="perdas" role="tab" aria-controls="dashPerdas" id="dashTabPerdas">
                     Perdas
                 </button>
             </div>
@@ -2027,9 +2059,9 @@
             <!-- Dashboard Perdas (v5.0.0) -->
             <div id="dashPerdas" class="dashboard-content hidden" role="tabpanel" aria-labelledby="dashTabPerdas">
                 <div class="perdas-periodo" role="group" aria-label="Período">
-                    <button type="button" data-dias="30" aria-pressed="false" onclick="mudarPeriodoPerdas(30)">30 dias</button>
-                    <button type="button" data-dias="90" aria-pressed="false" onclick="mudarPeriodoPerdas(90)">90 dias</button>
-                    <button type="button" data-dias="365" aria-pressed="true" onclick="mudarPeriodoPerdas(365)">12 meses</button>
+                    <button type="button" data-dias="30" aria-pressed="false" data-acao="mudarPeriodoPerdas" data-args="[30]">30 dias</button>
+                    <button type="button" data-dias="90" aria-pressed="false" data-acao="mudarPeriodoPerdas" data-args="[90]">90 dias</button>
+                    <button type="button" data-dias="365" aria-pressed="true" data-acao="mudarPeriodoPerdas" data-args="[365]">12 meses</button>
                 </div>
                 <div id="perdasConteudo"></div>
             </div>
@@ -2050,41 +2082,41 @@
                             <label for="opDataFim" style="font-weight: 500; font-size: 0.875rem; white-space: nowrap;">Data Fim</label>
                             <input type="date" id="opDataFim" class="form-control" style="width: 140px; padding: 0.4rem 0.6rem; font-size: 0.875rem;">
                         </div>
-                        <button class="btn btn-primary" onclick="aplicarFiltroOperacional()" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
+                        <button class="btn btn-primary" data-acao="aplicarFiltroOperacional" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
                             Aplicar
                         </button>
-                        <button class="btn btn-secondary" onclick="limparFiltroOperacional()" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
+                        <button class="btn btn-secondary" data-acao="limparFiltroOperacional" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
                             Limpar
                         </button>
                     </div>
 
                     <!-- Linha 2: Botões de Atalho -->
                     <div style="display: flex; gap: 0.5rem; margin-top: var(--space-sm); flex-wrap: wrap; width: 100%;">
-                        <button class="btn btn-sm" onclick="filtroRapido('hoje')" style="background: var(--accent-primary); color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 110px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapido" data-arg="hoje" style="background: var(--accent-primary); color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 110px; white-space: nowrap;">
                             Hoje
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapido('semanaAnterior')" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 140px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapido" data-arg="semanaAnterior" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 140px; white-space: nowrap;">
                             Semana Anterior
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapido('semanaAtual')" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapido" data-arg="semanaAtual" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
                             Esta Semana
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapido('mesAnterior')" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapido" data-arg="mesAnterior" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
                             Mês Anterior
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapido('mesAtual')" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapido" data-arg="mesAtual" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
                             Este Mês
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapido('anoAnterior')" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapido" data-arg="anoAnterior" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
                             Ano Anterior
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapido('anoAtual')" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapido" data-arg="anoAtual" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
                             Este Ano
                         </button>
                     </div>
@@ -2176,41 +2208,41 @@
                             <label for="gestaoDataFim" style="font-weight: 500; font-size: 0.875rem; white-space: nowrap;">Data Fim</label>
                             <input type="date" id="gestaoDataFim" class="form-control" style="width: 140px; padding: 0.4rem 0.6rem; font-size: 0.875rem;">
                         </div>
-                        <button class="btn btn-primary" onclick="aplicarFiltroGestao()" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
+                        <button class="btn btn-primary" data-acao="aplicarFiltroGestao" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
                             Aplicar
                         </button>
-                        <button class="btn btn-secondary" onclick="limparFiltroGestao()" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
+                        <button class="btn btn-secondary" data-acao="limparFiltroGestao" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
                             Limpar
                         </button>
                     </div>
 
                     <!-- Linha 2: Botões de Atalho -->
                     <div style="display: flex; gap: 0.5rem; margin-top: var(--space-sm); flex-wrap: wrap; width: 100%;">
-                        <button class="btn btn-sm" onclick="filtroRapidoGestao('hoje')" style="background: var(--accent-primary); color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 110px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoGestao" data-arg="hoje" style="background: var(--accent-primary); color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 110px; white-space: nowrap;">
                             Hoje
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoGestao('semanaAnterior')" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 140px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoGestao" data-arg="semanaAnterior" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 140px; white-space: nowrap;">
                             Semana Anterior
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoGestao('semanaAtual')" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoGestao" data-arg="semanaAtual" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
                             Esta Semana
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoGestao('mesAnterior')" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoGestao" data-arg="mesAnterior" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
                             Mês Anterior
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoGestao('mesAtual')" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoGestao" data-arg="mesAtual" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
                             Este Mês
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoGestao('anoAnterior')" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoGestao" data-arg="anoAnterior" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
                             Ano Anterior
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoGestao('anoAtual')" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoGestao" data-arg="anoAtual" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
                             Este Ano
                         </button>
                     </div>
@@ -2294,41 +2326,41 @@
                             <label for="qualDataFim" style="font-weight: 500; font-size: 0.875rem; white-space: nowrap;">Data Fim</label>
                             <input type="date" id="qualDataFim" class="form-control" style="width: 140px; padding: 0.4rem 0.6rem; font-size: 0.875rem;">
                         </div>
-                        <button class="btn btn-primary" onclick="aplicarFiltroQualidade()" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
+                        <button class="btn btn-primary" data-acao="aplicarFiltroQualidade" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
                             Aplicar
                         </button>
-                        <button class="btn btn-secondary" onclick="limparFiltroQualidade()" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
+                        <button class="btn btn-secondary" data-acao="limparFiltroQualidade" style="padding: 0.4rem 1rem; font-size: 0.875rem;">
                             Limpar
                         </button>
                     </div>
 
                     <!-- Linha 2: Botões de Atalho -->
                     <div style="display: flex; gap: 0.5rem; margin-top: var(--space-sm); flex-wrap: wrap; width: 100%;">
-                        <button class="btn btn-sm" onclick="filtroRapidoQualidade('hoje')" style="background: var(--accent-primary); color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 110px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoQualidade" data-arg="hoje" style="background: var(--accent-primary); color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 110px; white-space: nowrap;">
                             Hoje
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoQualidade('semanaAnterior')" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 140px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoQualidade" data-arg="semanaAnterior" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 140px; white-space: nowrap;">
                             Semana Anterior
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoQualidade('semanaAtual')" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoQualidade" data-arg="semanaAtual" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
                             Esta Semana
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoQualidade('mesAnterior')" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoQualidade" data-arg="mesAnterior" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
                             Mês Anterior
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoQualidade('mesAtual')" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoQualidade" data-arg="mesAtual" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
                             Este Mês
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoQualidade('anoAnterior')" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoQualidade" data-arg="anoAnterior" style="background: #6b7280; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 120px; white-space: nowrap;">
                             Ano Anterior
                         </button>
                         
-                        <button class="btn btn-sm" onclick="filtroRapidoQualidade('anoAtual')" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
+                        <button class="btn btn-sm" data-acao="filtroRapidoQualidade" data-arg="anoAtual" style="background: #2563eb; color: white; padding: 0.35rem 1rem; font-size: 0.8rem; flex: 1; min-width: 100px; white-space: nowrap;">
                             Este Ano
                         </button>
                     </div>
@@ -2465,13 +2497,13 @@
                                 <div role="group" aria-label="Mês do briefing" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm);">
                                     <button 
                                         class="btn" 
-                                        onclick="selecionarPeriodoMensal('anterior')"
+                                        data-acao="selecionarPeriodoMensal" data-arg="anterior"
                                         style="background: rgba(255,255,255,0.25); color: white; border: 2px solid rgba(255,255,255,0.5); font-weight: 600; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
                                         Mês anterior
                                     </button>
                                     <button 
                                         class="btn" 
-                                        onclick="selecionarPeriodoMensal('atual')"
+                                        data-acao="selecionarPeriodoMensal" data-arg="atual"
                                         style="background: white; color: var(--accent-primary); border: 2px solid white; font-weight: 700; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
                                         Mês atual
                                     </button>
@@ -2489,7 +2521,7 @@
                             <button 
                                 id="btnGerarMensal"
                                 class="btn" 
-                                onclick="gerarBriefingMensal()" 
+                                data-acao="gerarBriefingMensal" 
                                 disabled
                                 style="width: 100%; background: rgba(255,255,255,0.3); color: white; font-weight: 700; font-size: 1.05rem; padding: 1.1rem; box-shadow: 0 4px 12px rgba(0,0,0,0.2); border: none; transition: all 0.3s; cursor: not-allowed; opacity: 0.5;">
                                 <span style="position: relative; z-index: 1;">Gerar Briefing Mensal</span>
@@ -2522,13 +2554,13 @@
                                 <div role="group" aria-label="Ano do briefing" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm);">
                                     <button 
                                         class="btn" 
-                                        onclick="selecionarPeriodoAnual('anterior')"
+                                        data-acao="selecionarPeriodoAnual" data-arg="anterior"
                                         style="background: rgba(255,255,255,0.25); color: white; border: 2px solid rgba(255,255,255,0.5); font-weight: 600; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
                                         Ano Anterior
                                     </button>
                                     <button 
                                         class="btn" 
-                                        onclick="selecionarPeriodoAnual('atual')"
+                                        data-acao="selecionarPeriodoAnual" data-arg="atual"
                                         style="background: white; color: #7C3AED; border: 2px solid white; font-weight: 700; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
                                         Ano Atual
                                     </button>
@@ -2546,7 +2578,7 @@
                             <button 
                                 id="btnGerarAnual"
                                 class="btn" 
-                                onclick="gerarBriefingAnual()" 
+                                data-acao="gerarBriefingAnual" 
                                 disabled
                                 style="width: 100%; background: rgba(255,255,255,0.3); color: white; font-weight: 700; font-size: 1.05rem; padding: 1.1rem; box-shadow: 0 4px 12px rgba(0,0,0,0.2); border: none; transition: all 0.3s; cursor: not-allowed; opacity: 0.5;">
                                 Gerar Briefing Anual
@@ -2579,7 +2611,7 @@
             <div class="card-header">
                 
                 <h2 class="card-title">Carregar Dados</h2>
-                <button class="btn btn-secondary" onclick="toggleReferencias()" style="margin-left: auto; padding: 0.5rem 1rem; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem;">
+                <button class="btn btn-secondary" data-acao="toggleReferencias" style="margin-left: auto; padding: 0.5rem 1rem; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem;">
                     <span>Clique para ocultar</span>
                     <span>▲</span>
                 </button>
@@ -2606,12 +2638,12 @@
             </div>
 
             <div class="button-group" id="referenciaButtons">
-                <button class="btn btn-primary" onclick="document.getElementById('fileReferencia').click()">
+                <button class="btn btn-primary" data-acao="clicarElemento" data-arg="fileReferencia">
                     Carregar Ficheiro de Referência
                 </button>
-                <input type="file" id="fileReferencia" accept=".xlsx,.xls" style="display: none;" onchange="carregarReferencia(event)">
+                <input type="file" id="fileReferencia" accept=".xlsx,.xls" style="display: none;" data-ao-mudar="carregarReferencia" data-com-evento>
                 
-                <button class="btn btn-secondary" onclick="limparReferencia()" id="btnLimparReferencia" disabled>
+                <button class="btn btn-secondary" data-acao="limparReferencia" id="btnLimparReferencia" disabled>
                     Limpar Referências
                 </button>
             </div>
@@ -2661,7 +2693,7 @@
         </div>
 
         <!-- Resumo Compacto das Referências (aparece após carregamento) -->
-        <div class="card hidden" id="referenciaCompacta" style="background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card)); border: 2px solid var(--accent-primary); cursor: pointer;" onclick="toggleReferencias()">
+        <div class="card hidden" id="referenciaCompacta" style="background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card)); border: 2px solid var(--accent-primary); cursor: pointer;" data-acao="toggleReferencias">
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0;">
                 <div style="display: flex; align-items: center; gap: 1.5rem;">
                     
@@ -2679,7 +2711,7 @@
                     </div>
                 </div>
                 <div style="display: flex; gap: 1rem; align-items: center;">
-                    <button class="btn btn-secondary" onclick="event.stopPropagation(); limparReferencia()" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                    <button class="btn btn-secondary" data-acao="limparReferencia" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
                         Limpar
                     </button>
                     <div class="alternar-cartao" role="button" tabindex="0" style="display: flex; align-items: center; gap: 0.5rem; color: var(--accent-primary); font-weight: 500; font-size: 0.875rem;">
@@ -2691,7 +2723,7 @@
         </div>
 
         <!-- Gestão de Dados Compacta -->
-        <div class="card hidden" id="gestaoCompacta" style="background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card)); border: 2px solid var(--accent-primary); cursor: pointer;" onclick="toggleGestao()">
+        <div class="card hidden" id="gestaoCompacta" style="background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card)); border: 2px solid var(--accent-primary); cursor: pointer;" data-acao="toggleGestao">
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0;">
                 <div style="display: flex; align-items: center; gap: 1.5rem;">
                     
@@ -2717,7 +2749,7 @@
             <div class="card-header">
                 
                 <h2 class="card-title">Gestão de Dados</h2>
-                <button class="btn btn-secondary" onclick="toggleGestao()" style="margin-left: auto; padding: 0.5rem 1rem; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem;">
+                <button class="btn btn-secondary" data-acao="toggleGestao" style="margin-left: auto; padding: 0.5rem 1rem; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem;">
                     <span>Clique para ocultar</span>
                     <span>▲</span>
                 </button>
@@ -2754,14 +2786,14 @@
                         Importar / Exportar
                     </h3>
                     <div class="button-group" style="flex-direction: column;">
-                        <button class="btn btn-success" onclick="exportarDados()" id="btnExportar" style="background: var(--accent-success); color: white;">
+                        <button class="btn btn-success" data-acao="exportarDados" id="btnExportar" style="background: var(--accent-success); color: white;">
                             Exportar Dados (Excel)
                         </button>
                         
-                        <button class="btn" onclick="document.getElementById('fileImport').click()" style="background: white; color: var(--text-primary); border: 1px solid var(--border);">
+                        <button class="btn" data-acao="clicarElemento" data-arg="fileImport" style="background: white; color: var(--text-primary); border: 1px solid var(--border);">
                             Importar Dados (Excel)
                         </button>
-                        <input type="file" id="fileImport" accept=".xlsx,.xls" style="display: none;" onchange="importarDados(event)">
+                        <input type="file" id="fileImport" accept=".xlsx,.xls" style="display: none;" data-ao-mudar="importarDados" data-com-evento>
                     </div>
                 </div>
 
@@ -2774,15 +2806,15 @@
                         Último backup: <span id="backupTimestamp">Nunca</span>
                     </div>
                     <div class="button-group" style="flex-direction: column;">
-                        <button class="btn btn-primary" onclick="fazerBackup()">
+                        <button class="btn btn-primary" data-acao="fazerBackup">
                             Fazer Backup (JSON)
                         </button>
-                        <button class="btn btn-secondary" onclick="document.getElementById('fileBackup').click()">
+                        <button class="btn btn-secondary" data-acao="clicarElemento" data-arg="fileBackup">
                             Recuperar Backup
                         </button>
-                        <input type="file" id="fileBackup" accept=".json,.xlsx,.xls" style="display: none;" onchange="importarBackup(event)">
+                        <input type="file" id="fileBackup" accept=".json,.xlsx,.xls" style="display: none;" data-ao-mudar="importarBackup" data-com-evento>
                         
-                        <button class="btn btn-danger" onclick="limparTodosDados()" id="btnLimpar">
+                        <button class="btn btn-danger" data-acao="limparTodosDados" id="btnLimpar">
                             Limpar Todos os Dados
                         </button>
                     </div>
@@ -2887,7 +2919,7 @@
                     O backup garante a segurança dos dados<br>em caso de limpeza do browser.
                 </p>
                 <button id="btnConfirmarBackupSemanal"
-                    onclick="executarBackupSemanal()"
+                    data-acao="executarBackupSemanal"
                     class="btn btn-primary"
                     style="width: 100%; font-size: 1rem; padding: 1rem; margin-bottom: var(--space-md);">
                     Fazer Backup Agora
@@ -2902,14 +2934,14 @@
     </div>
 
     <!-- MODAL DETALHES GRÁFICO (v4.7.8) -->
-    <div id="modalDetalheGrafico" class="hidden" onclick="fecharModalDetalhe(event)">
-        <div class="modal-detalhe-content" role="dialog" aria-modal="true" aria-labelledby="modalDetalheTitle" aria-describedby="modalDetalheSubtitle" onclick="event.stopPropagation()">
+    <div id="modalDetalheGrafico" class="hidden" data-acao="fecharModalDetalhe" data-com-evento>
+        <div class="modal-detalhe-content" role="dialog" aria-modal="true" aria-labelledby="modalDetalheTitle" aria-describedby="modalDetalheSubtitle" data-sem-acao>
             <div class="modal-detalhe-header">
                 <div>
                     <h2 id="modalDetalheTitle" style="margin: 0; font-size: 1.25rem; color: var(--text-primary);"></h2>
                     <p id="modalDetalheSubtitle" style="margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--text-muted);"></p>
                 </div>
-                <button class="btn-close" aria-label="Fechar" onclick="fecharModalDetalhe()" style="font-size: 1.5rem;">✕</button>
+                <button class="btn-close" aria-label="Fechar" data-acao="fecharModalDetalhe" style="font-size: 1.5rem;">✕</button>
             </div>
             <div class="modal-detalhe-stats" id="modalDetalheStats"></div>
             <div class="modal-detalhe-body" tabindex="0" role="region" aria-label="Lista de registos">
@@ -3036,7 +3068,8 @@
                 // Backup concluído — registar semana e fechar modal
                 const semanaAtual = obterChaveSemana(new Date());
                 localStorage.setItem(STORAGE_BACKUP_SEMANAL, semanaAtual);
-                localStorage.setItem('kanban_v5_backup_semanal_timestamp', timestamp);
+                localStorage.setItem(STORAGE_BACKUP_SEMANAL_DATA, timestamp);
+                registarBackupFicheiro(timestamp);
 
                 const modal = document.getElementById('modalBackupSemanal');
                 if (modal) modal.classList.add('hidden');
@@ -3049,8 +3082,6 @@
                     `<strong>Kanbans:</strong> ${backup.totalKanbans.toLocaleString('pt-PT')}`,
                     'success'
                 );
-
-                atualizarIndicadorTabGestao();
 
             } catch (error) {
                 console.error('Erro no backup semanal:', error);
@@ -3106,17 +3137,17 @@
         const STORAGE_REF_ERROS = 'kanban_v5_ref_erros';
         const STORAGE_REF_ORIGEM = 'kanban_v5_ref_origem';  // NOVO: Storage para origens
         const STORAGE_CITACAO_INDEX = 'kanban_v5_citacao_index';
-        const STORAGE_BACKUP = 'kanban_v5_backup';
+        const STORAGE_BACKUP = 'kanban_v5_backup'; // cópia automática até à v5.3.0: só para a apagar
 
         // ==========================================
         // ARMAZENAMENTO DOS DADOS: IndexedDB (v5.3.0)
         // ==========================================
-        // Os registos, as referências e a cópia automática deixam o
+        // Os registos e as referências deixam o
         // localStorage, que só leva ~5 MB (12 000 a 13 000 registos). As
         // definições pequenas continuam lá. Base de dados própria: a app
         // publicada partilha a origem e tem a sua (kanban_kpi_db).
         const CHAVES_ARMAZEM = [STORAGE_KEY, STORAGE_REF_ARTIGO, STORAGE_REF_SERVICOS, STORAGE_REF_UTILIZADORES,
-            STORAGE_REF_ERROS, STORAGE_REF_ORIGEM, STORAGE_BACKUP];
+            STORAGE_REF_ERROS, STORAGE_REF_ORIGEM];
         // Fica em localStorage quando os dados já passaram para o IndexedDB
         const STORAGE_MIGRADO = 'kanban_v5_migrado_idb';
 
@@ -3306,7 +3337,7 @@
                     <small style="display: block; min-height: 1.2em; margin-top: 0.25rem;">&nbsp;</small>
                 </div>
                 <div style="margin-top: 1.75rem;">
-                    <button type="button" onclick="removerLinhaArtigo('${id}')" style="background: var(--accent-danger); color: white; border: none; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 1.25rem; height: 38px;" title="Remover" aria-label="Remover linha">
+                    <button type="button" data-acao="removerLinhaArtigo" data-arg="${escapeHTML(id)}" style="background: var(--accent-danger); color: white; border: none; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 1.25rem; height: 38px;" title="Remover" aria-label="Remover linha">
                         🗑️
                     </button>
                 </div>
@@ -3650,7 +3681,7 @@
                     <small style="display: block; min-height: 1.2em; margin-top: 0.25rem;">&nbsp;</small>
                 </div>
                 <div style="margin-top: 1.75rem;">
-                    <button type="button" onclick="removerLinhaServico('${id}')" style="background: var(--accent-danger); color: white; border: none; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 1.25rem; height: 38px;" title="Remover" aria-label="Remover linha">
+                    <button type="button" data-acao="removerLinhaServico" data-arg="${escapeHTML(id)}" style="background: var(--accent-danger); color: white; border: none; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 1.25rem; height: 38px;" title="Remover" aria-label="Remover linha">
                         🗑️
                     </button>
                 </div>
@@ -3907,8 +3938,7 @@
             // Configurar campo condicional obrigatório para KB Perdido
             configurarUltimoEstadoRFID();
 
-            // Configurar backup antes de fechar
-            configurarBackupAutomatico();
+            if (dadosCarregados) await apagarCopiaAutomatica();
             
             // Atualizar indicador visual da tab Gestão de Dados
             atualizarIndicadorTabGestao();
@@ -3943,59 +3973,27 @@
             return backup;
         }
 
-        function configurarBackupAutomatico() {
-            // Backup ao fechar a janela/aba
-            window.addEventListener('beforeunload', function(e) {
-                fazerBackupCompleto();
-            });
+        // Só um backup em ficheiro conta como backup (v5.4.0). A cópia
+        // automática que havia ficava no mesmo browser, a app não a sabia
+        // restaurar, e punha o indicador a verde. Também regravava tudo ao
+        // mudar de separador: uma janela aberta há mais tempo apagava os
+        // registos gravados noutra. Cada alteração já é gravada quando se faz.
+        const STORAGE_BACKUP_FICHEIRO = 'kanban_v5_backup_ficheiro_timestamp';
+        const STORAGE_BACKUP_SEMANAL_DATA = 'kanban_v5_backup_semanal_timestamp';
+        const BACKUP_RECENTE_HORAS = 7 * 24; // o ritmo do backup semanal, como na app publicada
 
-            // Backup periódico a cada 5 minutos (segurança extra)
-            setInterval(function() {
-                fazerBackupCompleto(true); // true = silencioso
-            }, 5 * 60 * 1000); // 5 minutos
-
-            // Backup ao perder foco da janela (usuário muda de aba/aplicação)
-            document.addEventListener('visibilitychange', function() {
-                if (document.hidden) {
-                    fazerBackupCompleto(true);
-                }
-            });
+        function registarBackupFicheiro(timestamp) {
+            localStorage.setItem(STORAGE_BACKUP_FICHEIRO, timestamp);
+            atualizarIndicadorTabGestao();
+            atualizarInfoBackup();
         }
-
-        async function fazerBackupCompleto(silencioso = false) {
-            if (!dadosCarregados) return false; // nada para copiar, e não se grava por cima
-            try {
-                const timestamp = new Date().toISOString();
-                
-                // Criar objeto de backup com o mesmo esquema usado na exportação manual
-                const backup = criarObjetoBackup(timestamp);
-
-                // Em localStorage não cabem duas cópias dos dados
-                if (usaIndexedDB()) await armazemGravar(STORAGE_BACKUP, backup);
-                localStorage.setItem('kanban_v5_backup_timestamp', timestamp);
-
-                // Salvar também dados individuais (redundância)
-                await salvarDados();
-                await salvarReferencias();
-
-                // Log silencioso ou visível
-                if (!silencioso) {
-                    console.log('✅ Backup completo realizado:', {
-                        registos: backup.totalRegistos,
-                        kanbans: backup.totalKanbans,
-                        timestamp: timestamp
-                    });
-                }
-
-                // Atualizar indicador visual da tab
-                atualizarIndicadorTabGestao();
-
-                return true;
-            } catch (error) {
-                console.error('❌ Erro ao fazer backup:', error);
-                // Não bloquear a aplicação por erro de backup
-                return false;
-            }
+        // O backup semanal já era em ficheiro antes da v5.4.0
+        function dataUltimoBackup() {
+            return localStorage.getItem(STORAGE_BACKUP_FICHEIRO) || localStorage.getItem(STORAGE_BACKUP_SEMANAL_DATA);
+        }
+        async function apagarCopiaAutomatica() {
+            localStorage.removeItem('kanban_v5_backup_timestamp');
+            try { await armazemApagar(STORAGE_BACKUP); } catch (e) { console.warn('Cópia automática antiga não apagada:', e); }
         }
 
         // Nota: restaurarBackup() removida em v4.9.9 — código morto sem nenhuma
@@ -4030,6 +4028,7 @@
                         const writable = await handle.createWritable();
                         await writable.write(dataStr);
                         await writable.close();
+                        registarBackupFicheiro(timestamp);
                         
                         mostrarAlerta(
                             `✅ Backup JSON guardado com sucesso!<br><br>` +
@@ -4062,6 +4061,7 @@
                 
                 document.body.appendChild(link);
                 link.click();
+                registarBackupFicheiro(timestamp);
                 
                 setTimeout(() => {
                     document.body.removeChild(link);
@@ -4788,7 +4788,7 @@
             const referenciasCarregadas = (tArtigo.length > 0 && tServicos.length > 0);
             
             // Verificar timestamp do último backup
-            const lastBackup = localStorage.getItem('kanban_v5_backup_timestamp');
+            const lastBackup = dataUltimoBackup();
             let backupRecente = false;
             let horasDesdeBackup = null;
             
@@ -4797,7 +4797,7 @@
                 const now = new Date();
                 const diffMs = now - backupDate;
                 horasDesdeBackup = Math.floor(diffMs / (1000 * 60 * 60));
-                backupRecente = horasDesdeBackup < 23;
+                backupRecente = horasDesdeBackup < BACKUP_RECENTE_HORAS;
             }
             
             // Remover classes anteriores
@@ -4805,13 +4805,13 @@
             
             // Aplicar cor baseada nas condições
             if (referenciasCarregadas && backupRecente) {
-                // Verde: Tudo OK (referências + backup < 23h)
+                // Verde: referências + backup em ficheiro há menos de 7 dias
                 tabGestao.classList.add('tab-status-success');
-                tabGestao.setAttribute('aria-label', 'Gestão dos Dados: referências carregadas e backup recente');
+                tabGestao.setAttribute('aria-label', 'Gestão dos Dados: referências carregadas e backup em ficheiro recente');
             } else if (referenciasCarregadas && !backupRecente) {
-                // Amarelo: Referências OK mas backup antigo (> 23h) ou sem backup
+                // Amarelo: referências OK, mas sem backup em ficheiro nos últimos 7 dias
                 tabGestao.classList.add('tab-status-warning');
-                tabGestao.setAttribute('aria-label', 'Gestão dos Dados: falta um backup recente');
+                tabGestao.setAttribute('aria-label', 'Gestão dos Dados: falta um backup em ficheiro nos últimos 7 dias');
             } else {
                 // Vermelho: Sem referências e sem backup recente
                 tabGestao.classList.add('tab-status-danger');
@@ -5352,6 +5352,68 @@
                 if (barra) { alvo.tabIndex = -1; barra.tabIndex = 0; barra.focus(); }
             }
         });
+
+        // ==========================================
+        // AÇÕES DOS ELEMENTOS (data-acao / data-ao-mudar) — v5.4.0
+        // ==========================================
+        // O CSP só deixa correr os <script> cujo hash está no <meta>: o browser
+        // recusa onclick="…". Os elementos dizem o nome da função a chamar, como
+        // na app publicada:
+        //   data-acao="nome"        clique → nome()
+        //   data-arg="x"            → nome('x')
+        //   data-args="[1,&#34;a&#34;]" → nome(1, 'a')   (JSON, passar por escapeHTML)
+        //   data-com-evento         → nome(event)
+        //   data-ao-mudar="nome"    o mesmo, no evento change
+        //   data-sem-acao           o clique aqui não chega à ação de um ascendente
+        function argumentosDaAcao(el, ev) {
+            if (el.hasAttribute('data-com-evento')) return [ev];
+            if (el.dataset.args !== undefined) return JSON.parse(el.dataset.args);
+            if (el.dataset.arg !== undefined) return [el.dataset.arg];
+            return [];
+        }
+        function executarAcao(ev, atributo, seletor) {
+            const el = ev.target instanceof Element ? ev.target.closest(seletor) : null;
+            if (!el || !el.hasAttribute(atributo)) return;
+            const nome = el.getAttribute(atributo);
+            const fn = window[nome];
+            // Só funções da app: um data-acao injetado não chama as do browser (open, print…)
+            if (typeof fn !== 'function' || /\{\s*\[native code\]\s*\}\s*$/.test(Function.prototype.toString.call(fn))) {
+                console.error(`❌ Ação desconhecida: ${nome}`);
+                return;
+            }
+            fn(...argumentosDaAcao(el, ev));
+        }
+        document.addEventListener('click', ev => executarAcao(ev, 'data-acao', '[data-acao], [data-sem-acao]'));
+        document.addEventListener('change', ev => executarAcao(ev, 'data-ao-mudar', '[data-ao-mudar]'));
+
+        // Botões que abrem um <input type="file"> escondido
+        function clicarElemento(id) {
+            document.getElementById(id)?.click();
+        }
+
+        // Detalhe dos gráficos (antes, funções anónimas dentro de cada onclick)
+        function abrirDetalheHora(h, rotulo, cor) {
+            const regs = window._opRegistosFiltrados.filter(r => r.timestamp && new Date(r.timestamp).getHours() === h);
+            abrirModalDetalheGrafico(`${rotulo} às ${h}h`, `Registos entre ${h}h00 e ${h}h59`, regs, cor);
+        }
+        function abrirDetalheDiaSemana(d, nome, rotulo, cor) {
+            const regs = window._opRegistosFiltrados.filter(r => r.data && new Date(r.data + 'T12:00:00').getDay() === d);
+            abrirModalDetalheGrafico(`${rotulo} — ${nome}`, `Registos de ${nome} no período`, regs, cor);
+        }
+        function abrirDetalheDia(d, rotulo, cor) {
+            const regs = window._opRegistosFiltrados.filter(r => r.data === d);
+            abrirModalDetalheGrafico(`${rotulo} — ${formatarData(d)}`, `Todos os registos de ${formatarData(d)}`, regs, cor);
+        }
+        function abrirDetalheMes(mes, nome, ano, rotulo, cor) {
+            const regs = window._opRegistosFiltrados.filter(r => r.data && r.data.startsWith(mes));
+            abrirModalDetalheGrafico(`${rotulo} — ${nome} ${ano}`, `Todos os registos de ${nome} de ${ano}`, regs, cor);
+        }
+        function abrirDetalheErro(idx) {
+            const erro = (window._qualErrosComPercentagem || [])[idx];
+            if (!erro) return;
+            const regs = (window._qualRegistosFiltrados || registos).filter(r => r.tipoErro === erro.codigo);
+            abrirModalDetalheGrafico('Erro — ' + erro.descricao, 'Registos com tipo de erro: ' + erro.descricao, regs, erro.cor);
+        }
 
         // =====================================================
         // SECURITY: XSS Protection Functions (v4.0.0)
@@ -6527,20 +6589,16 @@
                         <div style="display:flex;gap:2px;align-items:flex-end;width:100%;">
                             <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.25rem;">
                                 <span style="font-size:0.7rem;font-weight:700;color:${count>0?'#1F5FA8':'#4E605B'};min-height:16px;">${count||''}</span>
-                                <div class="grafico-clickable" style="width:100%;height:${hReg}px;background:${count>0?'#1F5FA8':'#CBD5D0'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s ease;"
+                                <div class="grafico-clickable barra-hover" style="width:100%;height:${hReg}px;background:${count>0?'#1F5FA8':'#CBD5D0'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s ease;"
                                      title="${hora}h: ${count} registos — clique para detalhes"
-                                     onmouseover="this.style.filter='brightness(1.15)';this.style.transform='translateY(-4px)';"
-                                     onmouseout="this.style.filter='';this.style.transform='';"
-                                     onclick="(function(h){const regs=(window._opRegistosFiltrados||registos||[]).filter(r=>{if(!r.timestamp)return false;return new Date(r.timestamp).getHours()===h;});abrirModalDetalheGrafico('Atividade às '+h+'h','Registos entre '+h+'h00 e '+h+'h59',regs,'#1F5FA8');})(${hora})">
+                                     data-acao="abrirDetalheHora" data-args="${escapeHTML(JSON.stringify([hora, 'Atividade', '#1F5FA8']))}">
                                 </div>
                             </div>
                             <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.25rem;">
                                 <span style="font-size:0.7rem;font-weight:700;color:${kb>0?'#6B5200':'#4E605B'};min-height:16px;">${kb||''}</span>
-                                <div class="grafico-clickable" style="width:100%;height:${hKb}px;background:${kb>0?'#C79A00':'#CBD5D0'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s ease;"
+                                <div class="grafico-clickable barra-hover" style="width:100%;height:${hKb}px;background:${kb>0?'#C79A00':'#CBD5D0'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s ease;"
                                      title="${hora}h: ${kb} kanbans — clique para detalhes"
-                                     onmouseover="this.style.filter='brightness(1.15)';this.style.transform='translateY(-4px)';"
-                                     onmouseout="this.style.filter='';this.style.transform='';"
-                                     onclick="(function(h){const regs=(window._opRegistosFiltrados||registos||[]).filter(r=>{if(!r.timestamp)return false;return new Date(r.timestamp).getHours()===h;});abrirModalDetalheGrafico('Kanbans às '+h+'h','Registos entre '+h+'h00 e '+h+'h59',regs,'#C79A00');})(${hora})">
+                                     data-acao="abrirDetalheHora" data-args="${escapeHTML(JSON.stringify([hora, 'Kanbans', '#C79A00']))}">
                                 </div>
                             </div>
                         </div>
@@ -6593,20 +6651,16 @@
                         <div style="display:flex;gap:3px;align-items:flex-end;width:100%;">
                             <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.2rem;">
                                 <span style="font-size:0.7rem;font-weight:700;color:${count>0?'#17302B':'#4E605B'};min-height:15px;">${count||''}</span>
-                                <div class="grafico-clickable" style="width:100%;height:${hReg}px;background:${corReg[1]};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
+                                <div class="grafico-clickable barra-hover" style="width:100%;height:${hReg}px;background:${corReg[1]};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
                                      title="${diasSemana[idx]}: ${count} registos"
-                                     onmouseover="this.style.filter='brightness(1.15)';this.style.transform='translateY(-4px)';"
-                                     onmouseout="this.style.filter='';this.style.transform='';"
-                                     onclick="(function(d,n){const regs=(window._opRegistosFiltrados&&window._opRegistosFiltrados.length>=0?window._opRegistosFiltrados:registos).filter(r=>{if(!r.data)return false;return new Date(r.data+'T12:00:00').getDay()===d;});abrirModalDetalheGrafico('Registos — '+n,'Registos de '+n+' no período',regs,'${corReg[1]}');})(${idx},'${diasSemana[idx]}')">
+                                     data-acao="abrirDetalheDiaSemana" data-args="${escapeHTML(JSON.stringify([idx, diasSemana[idx], 'Registos', corReg[1]]))}">
                                 </div>
                             </div>
                             <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.2rem;">
                                 <span style="font-size:0.7rem;font-weight:700;color:${kb>0?'#6B5200':'#4E605B'};min-height:15px;">${kb||''}</span>
-                                <div class="grafico-clickable" style="width:100%;height:${hKb}px;background:${corKb[1]};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
+                                <div class="grafico-clickable barra-hover" style="width:100%;height:${hKb}px;background:${corKb[1]};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
                                      title="${diasSemana[idx]}: ${kb} kanbans"
-                                     onmouseover="this.style.filter='brightness(1.15)';this.style.transform='translateY(-4px)';"
-                                     onmouseout="this.style.filter='';this.style.transform='';"
-                                     onclick="(function(d,n){const regs=(window._opRegistosFiltrados&&window._opRegistosFiltrados.length>=0?window._opRegistosFiltrados:registos).filter(r=>{if(!r.data)return false;return new Date(r.data+'T12:00:00').getDay()===d;});abrirModalDetalheGrafico('Kanbans — '+n,'Registos de '+n+' no período',regs,'#C79A00');})(${idx},'${diasSemana[idx]}')">
+                                     data-acao="abrirDetalheDiaSemana" data-args="${escapeHTML(JSON.stringify([idx, diasSemana[idx], 'Kanbans', '#C79A00']))}">
                                 </div>
                             </div>
                         </div>
@@ -6685,20 +6739,16 @@
                             <div style="display:flex;gap:2px;align-items:flex-end;width:100%;">
                                 <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.15rem;">
                                     <span style="font-size:${fontSizeVal};font-weight:700;color:${count>0?'#17302B':'#4E605B'};min-height:14px;text-align:center;">${count||''}</span>
-                                    <div class="grafico-clickable" style="width:100%;height:${hReg}px;background:${corReg[1]};border-radius:3px 3px 0 0;cursor:pointer;transition:all 0.25s;"
-                                         title="${escapeHTML(formatarData(data))}: ${count} registos" data-dia="${escapeHTML(data)}"
-                                         onmouseover="this.style.filter='brightness(1.15)';this.style.transform='translateY(-4px)';"
-                                         onmouseout="this.style.filter='';this.style.transform='';"
-                                         onclick="(function(d){const regs=(window._opRegistosFiltrados&&window._opRegistosFiltrados.length>=0?window._opRegistosFiltrados:registos).filter(r=>r.data===d);abrirModalDetalheGrafico('Registos — '+formatarData(d),'Todos os registos de '+formatarData(d),regs,'${corReg[1]}');})(this.dataset.dia)">
+                                    <div class="grafico-clickable barra-hover" style="width:100%;height:${hReg}px;background:${corReg[1]};border-radius:3px 3px 0 0;cursor:pointer;transition:all 0.25s;"
+                                         title="${escapeHTML(formatarData(data))}: ${count} registos"
+                                         data-acao="abrirDetalheDia" data-args="${escapeHTML(JSON.stringify([data, 'Registos', corReg[1]]))}">
                                     </div>
                                 </div>
                                 <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.15rem;">
                                     <span style="font-size:${fontSizeVal};font-weight:700;color:${kb>0?'#6B5200':'#4E605B'};min-height:14px;text-align:center;">${kb||''}</span>
-                                    <div class="grafico-clickable" style="width:100%;height:${hKb}px;background:${corKb[1]};border-radius:3px 3px 0 0;cursor:pointer;transition:all 0.25s;"
-                                         title="${escapeHTML(formatarData(data))}: ${kb} kanbans" data-dia="${escapeHTML(data)}"
-                                         onmouseover="this.style.filter='brightness(1.15)';this.style.transform='translateY(-4px)';"
-                                         onmouseout="this.style.filter='';this.style.transform='';"
-                                         onclick="(function(d){const regs=(window._opRegistosFiltrados&&window._opRegistosFiltrados.length>=0?window._opRegistosFiltrados:registos).filter(r=>r.data===d);abrirModalDetalheGrafico('Kanbans — '+formatarData(d),'Todos os registos de '+formatarData(d),regs,'${corKb[1]}');})(this.dataset.dia)">
+                                    <div class="grafico-clickable barra-hover" style="width:100%;height:${hKb}px;background:${corKb[1]};border-radius:3px 3px 0 0;cursor:pointer;transition:all 0.25s;"
+                                         title="${escapeHTML(formatarData(data))}: ${kb} kanbans"
+                                         data-acao="abrirDetalheDia" data-args="${escapeHTML(JSON.stringify([data, 'Kanbans', corKb[1]]))}">
                                     </div>
                                 </div>
                             </div>
@@ -6802,20 +6852,16 @@
                             <div style="display:flex;gap:2px;align-items:flex-end;width:100%;">
                                 <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.15rem;">
                                     <span style="font-size:${fontSizeMesVal};font-weight:700;color:${count>0?'#17302B':'#4E605B'};min-height:14px;text-align:center;">${count||''}</span>
-                                    <div class="grafico-clickable" style="width:100%;height:${hReg}px;background:${count>0?gradReg:'#CBD5D0'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
-                                         title="${nomesMeses[mesIdx]} ${escapeHTML(ano)}: ${count} registos" data-mes="${escapeHTML(mesKey)}"
-                                         onmouseover="this.style.filter='brightness(1.15)';this.style.transform='translateY(-4px)';"
-                                         onmouseout="this.style.filter='';this.style.transform='';"
-                                         onclick="(function(mk,nm,a,cor){const regs=(window._opRegistosFiltrados&&window._opRegistosFiltrados.length>=0?window._opRegistosFiltrados:registos).filter(r=>r.data&&r.data.startsWith(mk));abrirModalDetalheGrafico('Registos — '+nm+' '+a,'Todos os registos de '+nm+' de '+a,regs,cor);})(this.dataset.mes,'${nomesMeses[mesIdx]}',this.dataset.mes.substring(0,4),'${corReg}')">
+                                    <div class="grafico-clickable barra-hover" style="width:100%;height:${hReg}px;background:${count>0?gradReg:'#CBD5D0'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
+                                         title="${nomesMeses[mesIdx]} ${escapeHTML(ano)}: ${count} registos"
+                                         data-acao="abrirDetalheMes" data-args="${escapeHTML(JSON.stringify([mesKey, nomesMeses[mesIdx], ano, 'Registos', corReg]))}">
                                     </div>
                                 </div>
                                 <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.15rem;">
                                     <span style="font-size:${fontSizeMesVal};font-weight:700;color:${kb>0?'#6B5200':'#4E605B'};min-height:14px;text-align:center;">${kb||''}</span>
-                                    <div class="grafico-clickable" style="width:100%;height:${hKb}px;background:${kb>0?gradKb:'#CBD5D0'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
-                                         title="${nomesMeses[mesIdx]} ${escapeHTML(ano)}: ${kb} kanbans" data-mes="${escapeHTML(mesKey)}"
-                                         onmouseover="this.style.filter='brightness(1.15)';this.style.transform='translateY(-4px)';"
-                                         onmouseout="this.style.filter='';this.style.transform='';"
-                                         onclick="(function(mk,nm,a,cor){const regs=(window._opRegistosFiltrados&&window._opRegistosFiltrados.length>=0?window._opRegistosFiltrados:registos).filter(r=>r.data&&r.data.startsWith(mk));abrirModalDetalheGrafico('Kanbans — '+nm+' '+a,'Todos os registos de '+nm+' de '+a,regs,cor);})(this.dataset.mes,'${nomesMeses[mesIdx]}',this.dataset.mes.substring(0,4),'${corKb}')">
+                                    <div class="grafico-clickable barra-hover" style="width:100%;height:${hKb}px;background:${kb>0?gradKb:'#CBD5D0'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
+                                         title="${nomesMeses[mesIdx]} ${escapeHTML(ano)}: ${kb} kanbans"
+                                         data-acao="abrirDetalheMes" data-args="${escapeHTML(JSON.stringify([mesKey, nomesMeses[mesIdx], ano, 'Kanbans', corKb]))}">
                                     </div>
                                 </div>
                             </div>
@@ -7590,16 +7636,14 @@
                 errosComPercentagem.forEach((erro, idx) => {
                     const dashArray = (erro.percentagem / 100) * circumference;
                     htmlErros += `
-                        <circle cx="100" cy="100" r="80" fill="none" 
+                        <circle class="erro-segmento" cx="100" cy="100" r="80" fill="none" 
                                 stroke="${erro.cor}" 
                                 stroke-width="40"
                                 stroke-dasharray="${dashArray} ${circumference}"
                                 stroke-dashoffset="${-offset}"
                                 opacity="0.9"
                                 style="cursor:pointer; transition: opacity 0.2s;"
-                                onmouseover="this.style.opacity='1'; this.style.filter='brightness(1.15)';"
-                                onmouseout="this.style.opacity='0.9'; this.style.filter='';"
-                                onclick="(function(idx){ const erro=(window._qualErrosComPercentagem||[])[idx]; if(!erro) return; const regs=(window._qualRegistosFiltrados||registos).filter(r=>r.tipoErro===erro.codigo); abrirModalDetalheGrafico('Erro — '+erro.descricao,'Registos com tipo de erro: '+erro.descricao,regs,erro.cor); })(${idx})"
+                                data-acao="abrirDetalheErro" data-args="[${idx}]"
                                 title="${escapeHTML(erro.descricao)}: ${erro.count} registos (${erro.percentagem}%) — clique para detalhes"/>`;
                     offset += dashArray;
                 });
@@ -7621,10 +7665,8 @@
                 
                 errosComPercentagem.forEach((erro, idx) => {
                     htmlErros += `
-                        <div class="grafico-clickable" style="padding: 1rem; background: var(--bg-card); border-radius: var(--radius-md); border-left: 5px solid ${erro.cor}; box-shadow: 0 1px 3px rgba(0,0,0,0.1); cursor: pointer; transition: box-shadow 0.2s, transform 0.2s;"
-                             onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,0.15)'; this.style.transform='translateX(3px)';"
-                             onmouseout="this.style.boxShadow='0 1px 3px rgba(0,0,0,0.1)'; this.style.transform='';"
-                             onclick="(function(idx){ const erro=(window._qualErrosComPercentagem||[])[idx]; if(!erro) return; const regs=(window._qualRegistosFiltrados||registos).filter(r=>r.tipoErro===erro.codigo); abrirModalDetalheGrafico('Erro — '+erro.descricao,'Registos com tipo de erro: '+erro.descricao,regs,erro.cor); })(${idx})"
+                        <div class="grafico-clickable erro-cartao" style="padding: 1rem; background: var(--bg-card); border-radius: var(--radius-md); border-left: 5px solid ${erro.cor}; box-shadow: 0 1px 3px rgba(0,0,0,0.1); cursor: pointer; transition: box-shadow 0.2s, transform 0.2s;"
+                             data-acao="abrirDetalheErro" data-args="[${idx}]"
                              title="Clique para ver os ${erro.count} registos deste tipo de erro">
                             <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
                                 <div style="flex: 1; min-width: 0;">
@@ -7880,7 +7922,7 @@
         }
 
         function atualizarInfoBackup() {
-            const backupTimestamp = localStorage.getItem('kanban_v5_backup_timestamp');
+            const backupTimestamp = dataUltimoBackup();
             if (backupTimestamp) {
                 const data = new Date(backupTimestamp);
                 const dataFormatada = data.toLocaleString('pt-PT', {
@@ -8105,10 +8147,10 @@
                     <td style="text-align: center; font-weight: 700; font-size: 0.9375rem;">${escapeHTML(registo.qtdKanbans || 1)}</td>
                     <td style="font-size: 0.8125rem;" title="${escapeHTML(tipoErroDescricao)}">${escapeHTML(tipoErroDisplay)}</td>
                     <td style="text-align: center; white-space: nowrap;">
-                        <button class="btn btn-secondary" style="padding: 0.375rem 0.625rem; font-size: 1rem; margin-right: 0.25rem;" data-uuid="${uuidSeguro}" onclick="editarRegisto(this.dataset.uuid)" title="Editar registo">
+                        <button class="btn btn-secondary" style="padding: 0.375rem 0.625rem; font-size: 1rem; margin-right: 0.25rem;" data-acao="editarRegisto" data-arg="${uuidSeguro}" title="Editar registo">
                             ✏️
                         </button>
-                        <button class="btn btn-danger" style="padding: 0.375rem 0.625rem; font-size: 1rem;" data-uuid="${uuidSeguro}" onclick="eliminarRegisto(this.dataset.uuid)" title="Eliminar registo">
+                        <button class="btn btn-danger" style="padding: 0.375rem 0.625rem; font-size: 1rem;" data-acao="eliminarRegisto" data-arg="${uuidSeguro}" title="Eliminar registo">
                             🗑️
                         </button>
                     </td>
@@ -8389,10 +8431,10 @@
                         <td style="text-align: center; font-weight: 600;">${escapeHTML(registo.qtdKanbans || 1)}</td>
                         <td title="${erro}">${erro}</td>
                         <td>
-                            <button data-uuid="${uuid}" onclick="editarRegisto(this.dataset.uuid)" class="btn btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; margin-right: 0.25rem;" aria-label="Editar ${descricao}">
+                            <button data-acao="editarRegisto" data-arg="${uuid}" class="btn btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; margin-right: 0.25rem;" aria-label="Editar ${descricao}">
                                 ✏️ Editar
                             </button>
-                            <button data-uuid="${uuid}" onclick="eliminarRegisto(this.dataset.uuid)" class="btn btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; background: var(--accent-error);" aria-label="Eliminar ${descricao}">
+                            <button data-acao="eliminarRegisto" data-arg="${uuid}" class="btn btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; background: var(--accent-error);" aria-label="Eliminar ${descricao}">
                                 🗑️
                             </button>
                         </td>
@@ -9086,12 +9128,18 @@
 
 
         /* =====================================================
-         * KANBAN KPI ANALYZER v5.3.0
+         * KANBAN KPI ANALYZER v5.4.0
          * =====================================================
          * 
          * Data: 24 de Dezembro de 2026
          * 🎨 Design: Medical Brutalist - Profissional e Distinto
          * 🔒 Segurança: XSS Protection com escapeHTML()
+         * 
+         * CHANGELOG v5.4.0 (Segunda barreira e indicador de backup):
+         * - 🔒 CSP com hashes; onclick/onchange passam a data-acao/
+         *   data-ao-mudar (executarAcao), hover dos gráficos a CSS
+         * - 💾 registarBackupFicheiro(): conta para o indicador; sai a
+         *   cópia automática no browser
          * 
          * CHANGELOG v5.3.0 (Segurança e dados):
          * - 🔒 normalizarRegistos(): tudo o que entra passa por aqui; UUID e

@@ -4,6 +4,23 @@
 
 ---
 
+## v5.4.0 — 25 Dez 2026
+
+### 🔒 Segunda barreira de segurança
+- O browser só corre o código da própria app (Content-Security-Policy com hashes): código que entre por um backup ou por um erro novo é recusado, e a página não consegue enviar dados para fora
+- Os 96 botões e campos com código embutido (`onclick`, `onchange`) passam a `data-acao`, como na app publicada. Nada muda à vista
+- Os estilos inline continuam permitidos: não correm código
+
+### 💾 Indicador de backup
+- **Só fica verde com um backup guardado em ficheiro nos últimos 7 dias**, como na app publicada. Antes ficava verde com uma cópia automática que estava no mesmo browser e que a app não conseguia restaurar
+- A cópia automática sai, e com ela metade do espaço ocupado. Cada alteração continua a ser gravada no momento
+- «Último backup» mostra a data do último ficheiro. O backup semanal conta
+
+### 🐛 Correções
+- Com a app aberta em duas janelas, mudar de separador ou fechar a mais antiga apagava os registos gravados na outra
+
+---
+
 ## v5.3.0 — 25 Dez 2026
 
 ### 🔒 Segurança
