@@ -1,6 +1,6 @@
 /* =====================================================
    SERVICE WORKER — Kanban KPI Analyzer
-   Versão: 5.1.1
+   Versão: 5.2.0
    ------------------------------------------------
    Estratégia:
    - App shell (HTML, manifest, ícones): cache-first,
@@ -13,7 +13,7 @@
      versão invalida automaticamente o cache antigo
    ===================================================== */
 
-const APP_VERSION = '5.1.1';
+const APP_VERSION = '5.2.0';
 // Prefixo próprio: a app publicada partilha a origem e o CacheStorage (v5.1.1)
 const CACHE_PREFIXO = 'kanban-kpi-beta5-';
 const CACHE_NAME = `${CACHE_PREFIXO}${APP_VERSION}`;

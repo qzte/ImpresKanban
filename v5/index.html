@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Análise KPI - Manutenção Kanban v5.1.1</title>
+    <title>Análise KPI - Manutenção Kanban v5.2.0</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#17302B">
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
@@ -12,8 +12,13 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js" integrity="sha384-vuyrTV5nkscLp1knFvt+FIHfKKzmROBq5reruhMRslauj54mW+l2B8b6szMN6lCL" crossorigin="anonymous"></script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v5.1.1
+           KANBAN KPI ANALYZER v5.2.0
            Healthcare Professional Interface
+           
+           VERSÃO 5.2.0 - Gravação para o painel e-ink (25 Dez 2026)
+           ------------------------------------------------
+           📟 Grava o resumo dos registos numa pasta partilhada, em
+              impreskanban-v5.painel.json (não toca no da app publicada)
            
            VERSÃO 5.1.1 - Dados separados da app publicada (25 Dez 2026)
            ------------------------------------------------
@@ -421,6 +426,7 @@
 
         input[type="text"],
         input[type="date"],
+        input[type="month"],
         input[type="number"],
         input[type="file"],
         select,
@@ -1337,6 +1343,30 @@
         .perdas-meses { display: flex; gap: 10px; align-items: flex-end; margin: 1rem 0 2.75rem; }
         .mes { flex: 1; min-width: 0; text-align: left; }
         .mes b { font-family: var(--font-numeros); font-size: 1.625rem; line-height: 1; font-weight: 700; color: var(--accent-danger); }
+        /* v5.2.0: o painel e-ink não está a receber dados. Faixa só enquanto dura. */
+        .painel-aviso {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--space-md);
+            padding: 0.4rem var(--space-lg);
+            background: #FFF7ED;
+            border-bottom: 1px solid #FED7AA;
+            color: #7C2D12;
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+        }
+        .painel-aviso-btn {
+            padding: 0.15rem 0.7rem;
+            background: #FFFFFF;
+            color: #7C2D12;
+            border: 1px solid #C2410C88;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-body);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
         .mes-barra { background: #B9C7C1; display: flex; align-items: flex-end; margin: .35rem 0; }
         .mes-barra i { display: block; width: 100%; background: var(--accent-danger); }
         .mes span { font-size: .875rem; color: var(--text-secondary); }
@@ -1353,7 +1383,7 @@
         // ==========================================
         // VERSÃO DA APLICAÇÃO (ATUALIZAR APENAS AQUI!)
         // ==========================================
-        const APP_VERSION = '5.1.1';
+        const APP_VERSION = '5.2.0';
         
         // Atualizar título da página
         document.title = `Análise KPI - Manutenção Kanban v${APP_VERSION}`;
@@ -1512,11 +1542,16 @@
     </script>
 </head>
 <body>
+    <!-- Aviso de que o painel e-ink não recebe dados desta app (mostrarPainel) -->
+    <div id="painelAviso" class="painel-aviso hidden" role="status">
+        <span id="painelAvisoTxt"></span>
+        <button type="button" class="painel-aviso-btn" id="painelAvisoBtn">Dar acesso</button>
+    </div>
     <header>
         <div class="container" style="padding-top: 0; padding-bottom: 0;">
             <h1>Análise KPI - Manutenção Kanban</h1>
             <p class="subtitle">Sistema de Dupla Caixa para Gestão de Stock</p>
-            <span id="appVersionDisplay" class="version">v5.1.1</span>
+            <span id="appVersionDisplay" class="version">v5.2.0</span>
         </div>
     </header>
     <div class="container" role="main">
@@ -2748,6 +2783,40 @@
             </div>
         </div>
 
+        <!-- Painel e-ink (v5.2.0) -->
+        <div class="card" id="painelCard">
+            <div class="card-header">
+                <h2 class="card-title">Painel e-ink</h2>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0 0 var(--space-md) 0;">
+                O painel e-ink (a app <b>painel.html</b>, do repositório qzte/e-ink_panel) mostra uma página com os kanbans
+                impressos: hoje, nos últimos 7 dias e no mês, por dia, por tipo de erro e por serviço. Esta app grava o ficheiro
+                <b>impreskanban-v5.painel.json</b> numa <b>pasta partilhada</b> — a mesma das outras apps e do painel.html —,
+                escolhida uma vez, e volta a gravá-lo sempre que os registos mudam e, todos os dias úteis às 12h, mesmo sem alterações (com a app aberta). Só no Chrome ou no Edge de computador.
+                O ficheiro é diferente do da app publicada: os registos da v5 não substituem os dela.
+            </p>
+            <div class="button-group">
+                <button class="btn btn-secondary" id="btnPainel" type="button">Escolher pasta</button>
+            </div>
+            <div id="painelEstado" role="status" style="font-size: 0.85rem; color: var(--text-muted); margin-top: var(--space-md);"></div>
+            <!-- v4.33.0: o nome deste computador, que o painel mostra como quem gravou os dados (para se saber a quem perguntar). -->
+            <div id="painelQuem" style="display: none; font-size: 0.85rem; color: var(--text-muted); margin-top: var(--space-sm);">
+                O painel mostra <b id="painelAutor"></b> como quem grava.
+                <button class="btn btn-secondary" id="btnPainelAutor" type="button" style="margin-left: var(--space-sm);">Mudar nome</button>
+            </div>
+            <h3 style="font-size: 1rem; margin: var(--space-lg) 0 var(--space-sm) 0;">Universo de kanbans</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0 0 var(--space-md) 0;">
+                Número total de kanbans do universo, avaliado <b>todos os meses</b>. O painel mostra, na página do ano, a percentagem de
+                kanbans feitos no ano face ao valor do último mês guardado. Para apagar um mês, guarde-o vazio ou a 0.
+            </p>
+            <div class="button-group">
+                <input type="month" id="universoMes" aria-label="Mês da avaliação">
+                <input type="number" id="universoN" min="0" step="1" placeholder="Universo (kanbans)" aria-label="Universo de kanbans">
+                <button class="btn btn-secondary" id="btnUniverso" type="button">Guardar</button>
+            </div>
+            <div id="universoLista" style="font-size: 0.85rem; color: var(--text-muted); margin-top: var(--space-md);"></div>
+        </div>
+
         </div>
                 <!-- FIM Tab 4: Gestão dos Dados -->
         <footer>
@@ -3714,6 +3783,11 @@
             // Carregar dados do localStorage
             carregarDados();
             carregarReferencias();
+
+            // Painel e-ink (v5.2.0): com os registos carregados, retoma a pasta lembrada e grava o resumo
+            carregarUniversoPainel();
+            ligarUniversoPainel();
+            ligarPainelEink();
             
             // Verificar se é dia de backup semanal (v4.9.1)
             // Pequeno delay para garantir que registos já estão carregados
@@ -5471,12 +5545,432 @@
         }
 
         function salvarDados() {
+            agendarPainel();   // v5.2.0: o resumo do painel e-ink acompanha os registos
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(registos));
                 localStorage.setItem(STORAGE_KEY + '_version', APP_VERSION);
             } catch (e) {
                 mostrarAlerta('Erro ao salvar dados: ' + e.message, 'warning');
             }
+        }
+
+        // ── Painel e-ink (v4.24.0) ─────────────────────────────────────────
+        // O painel e-ink é uma app à parte (qzte/e-ink_panel, painel.html) que lê os
+        // ficheiros que as apps gravam numa pasta partilhada. Esta grava
+        // impreskanban-v5.painel.json com o resumo dos registos (dadosPainelKanban).
+        // Na v5 (v5.2.0) o nome é diferente do da app publicada (impreskanban.painel.json), que
+        // pode usar a mesma pasta: os registos de teste não substituem os verdadeiros.
+        // Contrato: docs/09-formato-feed.md lá; o escritor abaixo é uma cópia do de lá.
+        // ─────────────────────────────────────────────────────────────────────────────
+        // ESCRITOR DO FICHEIRO PARA O PAINEL E-INK («painel-feed» v1)
+        //
+        // Cópia de referência de qzte/e-ink_panel (exemplos/escritor-painel.js). Cada app que alimenta o
+        // painel tem uma cópia deste ficheiro; o contrato está em docs/09-formato-feed.md desse repositório.
+        // Sem dependências e sem framework: serve a apps em React e a apps em JavaScript simples.
+        //
+        //   const painel = criarEscritorPainel({ app: '5s', titulo: 'Auditoria 5S', versaoApp: APP_VERSION });
+        //   painel.subscrever(estado => …);        // 'indisponivel' | 'sem' | 'licenca' | 'ok' | 'erro' — para mostrar na app
+        //   await painel.iniciar();                 // ao abrir a app: lembra-se da pasta escolhida antes
+        //   botão «Escolher pasta» → painel.escolher();   botão «Dar acesso» → painel.darAcesso()   (têm de vir de um clique)
+        //   painel.escrever(dados);                 // sempre que os dados mudam (a app agrupa as mudanças, p. ex. 2 s)
+        //   painel.escrever(dados, true);           // regrava mesmo sem mudanças (p. ex. uma vez por dia)
+        //   link «mudar» → painel.pedirAutor()     // (opcional) o nome deste computador, que o painel mostra; ou definirAutor(nome)
+        //   criarEscritorPainel({ …, perguntar: atual => … })   // (opcional) pedir o nome com a caixa da app, e não com prompt()
+        //   info().aviso                            // texto pronto para mostrar quando a app NÃO consegue gravar na pasta ('' se está tudo bem)
+        //   criarEscritorPainel({ …, reativarAoToque: false })  // (opcional) não reativar a licença no 1.º clique em qualquer sítio da app
+        //
+        // O feed diz quem o gravou («autor»): o nome deste computador ou de quem o usa, perguntado uma vez ao escolher a pasta
+        // e guardado no browser. Sem nome, um código «PC-XXXX» — distingue os computadores até alguém escrever o nome.
+        //
+        // Grava `<app>.painel.json` na pasta com createWritable(), que só substitui o ficheiro no close() — o
+        // painel nunca lê um ficheiro a meio. Não regrava se os dados forem iguais aos da última escrita.
+        // Se a pasta ainda não tem licença, guarda os dados e escreve-os quando a licença for dada. Se uma gravação falhar (a rede
+        // caiu, o ficheiro estava ocupado), tenta de novo na alteração seguinte e, sem alterações, de REPETIR_MS em REPETIR_MS.
+        // ─────────────────────────────────────────────────────────────────────────────
+
+        function criarEscritorPainel({ app, titulo, versaoApp = '', perguntar: perguntarApp = null, reativarAoToque = true }) {
+          if (!/^[a-z0-9-]{1,40}$/.test(app)) throw new Error('criarEscritorPainel: «app» inválido');
+          const FICHEIRO = `${app}.painel.json`;
+          const IDB = `painel-feed:${app}`, LOJA = 'kv', CHAVE = 'pasta', CHAVE_AUTOR = 'autor';
+          const suportado = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+          const REPETIR_MS = 30 * 1000;
+          let handle = null, estado = suportado ? 'sem' : 'indisponivel', erro = '', escritoEm = null;
+          let pendentes = null, ultimoTexto = '', aEscrever = null, ultimosPedidos = null, autor = '';
+          const ouvintes = new Set();
+          const avisar = () => { for (const f of ouvintes) { try { f(info()); } catch (e) { /* um ouvinte não estraga os outros */ } } };
+          const mudar = (novo, msg = '') => {
+            estado = novo; erro = msg;
+            novo === 'licenca' ? armar() : desarmar();
+            clearTimeout(aRepetir);
+            if (novo === 'erro' && handle) { ultimoTexto = ''; aRepetir = setTimeout(repetir, REPETIR_MS); }   // não se sabe o que ficou no ficheiro: regrava
+            avisar();
+          };
+          // Há pasta e nada impede de tentar: depois de um erro também se tenta (sem isto, uma falha passageira parava as gravações até reabrir a app).
+          const podeGravar = () => !!handle && (estado === 'ok' || estado === 'erro');
+          let aRepetir = null;
+          async function repetir() {
+            if (await permissao(false) !== 'granted') { if (estado === 'erro') mudar('licenca'); return; }
+            if (estado !== 'erro') return;                                   // entretanto gravou, ou esqueceu-se a pasta
+            if (!pendentes) pendentes = ultimosPedidos;
+            if (pendentes) await despejar(); else mudar('ok');
+          }
+          // O aviso de que o painel NÃO está a receber dados desta app: só nos estados 'licenca' e 'erro' ('sem' e 'indisponivel' não são avarias).
+          const aviso = () => estado === 'licenca'
+            ? `Sem acesso de gravação à pasta «${handle?.name || ''}»: o painel não recebe dados desta app. ${reativarAoToque ? 'Clique em qualquer sítio da app para dar acesso.' : 'Dê acesso à pasta.'}`
+            : estado === 'erro' ? `Não foi possível gravar na pasta «${handle?.name || ''}»: ${erro || 'erro desconhecido'}${handle ? ' · Volta a tentar sozinha.' : ''}` : '';
+          const info = () => ({ estado, erro, pasta: handle?.name || '', ficheiro: FICHEIRO, escritoEm, autor, aviso: aviso() });
+
+          // Sem licença (o browser volta a pedi-la ao reabrir a app), o 1.º clique em qualquer sítio da app pede-a de novo — um passo
+          // só, sem ir à procura do botão. Uma vez por vez: se for recusada, não insiste (o botão «Dar acesso» continua lá).
+          let aoToque = null;
+          function armar() {
+            if (!reativarAoToque || aoToque || typeof document === 'undefined') return;
+            aoToque = () => { desarmar(); darAcesso(); };
+            document.addEventListener('click', aoToque, true);
+          }
+          function desarmar() {
+            if (!aoToque) return;
+            document.removeEventListener('click', aoToque, true);
+            aoToque = null;
+          }
+          const PERGUNTA = 'Nome deste computador ou de quem o usa (aparece no painel e-ink, para se saber a quem perguntar):';
+
+          function idb(modo, fn) {
+            return new Promise((resolve, reject) => {
+              const req = indexedDB.open(IDB, 1);
+              req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(LOJA)) req.result.createObjectStore(LOJA); };
+              req.onerror = () => reject(req.error);
+              req.onsuccess = () => {
+                const db = req.result;
+                // Um valor que não se deixa guardar (DataCloneError) lança aqui, dentro do evento: sem o try,
+                // a promessa nunca acabava e quem esperava por ela («Escolher pasta») ficava pendurado.
+                try {
+                  const tx = db.transaction(LOJA, modo), r = fn(tx.objectStore(LOJA));
+                  tx.oncomplete = () => { db.close(); resolve(r?.result); };
+                  tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+                } catch (e) { db.close(); reject(e); }
+              };
+            });
+          }
+          const permissao = async (pedir) => {
+            const opc = { mode: 'readwrite' };
+            try {
+              let p = await handle.queryPermission(opc);
+              if (p !== 'granted' && pedir) p = await handle.requestPermission(opc);
+              return p;
+            } catch (e) { return 'denied'; }
+          };
+
+          // O autor: até 40 caracteres; vazio → um código «PC-XXXX» (4 letras/algarismos ao acaso), guardado como um nome.
+          const limpar = nome => (typeof nome === 'string' ? nome.trim().slice(0, 40) : '');
+          const codigo = () => {
+            const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', v = new Uint8Array(4);
+            crypto.getRandomValues(v);
+            return 'PC-' + Array.from(v, x => L[x % L.length]).join('');
+          };
+          async function guardarAutor(nome) {
+            autor = limpar(nome) || codigo();
+            try { await idb('readwrite', s => s.put(autor, CHAVE_AUTOR)); } catch (e) { /* fica só para esta sessão */ }
+            avisar();
+          }
+          // Pede o nome: com `perguntar` (opção), à maneira da app — (atual, pergunta) → texto, null para cancelar, ou uma promessa
+          // disso; sem ela, a caixa nativa do browser (prompt).
+          const perguntar = async atual => {
+            try {
+              if (typeof perguntarApp === 'function') return await perguntarApp(atual || '', PERGUNTA);
+              return typeof window.prompt === 'function' ? window.prompt(PERGUNTA, atual || '') : null;
+            } catch (e) { return null; }
+          };
+
+          // Funções soltas (e não métodos com `this`): `link.onclick = painel.pedirAutor` também funciona.
+          async function definirAutor(nome) {
+            await guardarAutor(nome);
+            if (!pendentes && ultimosPedidos) pendentes = ultimosPedidos;   // os últimos dados pedidos, com o nome novo
+            if (podeGravar()) await despejar();
+          }
+          async function pedirAutor() {
+            const r = await perguntar(autor);
+            if (r !== null && r !== undefined) await definirAutor(r);
+            return autor;
+          }
+
+          // Um clique no botão e o clique ouvido pela app chegam juntos: um só pedido ao browser.
+          let aPedir = null;
+          function darAcesso() {
+            if (!handle) return Promise.resolve(false);
+            return aPedir || (aPedir = (async () => {
+              const ok = await permissao(true) === 'granted';
+              if (ok) {
+                // Esteve sem gravar: regrava mesmo com os dados iguais, para o «gerado» ficar de hoje (e o painel não a dar como parada).
+                ultimoTexto = ''; if (!pendentes && ultimosPedidos) pendentes = ultimosPedidos;
+                mudar('ok'); await despejar();
+              }
+              return ok;
+            })().finally(() => { aPedir = null; }));
+          }
+
+          async function gravar(texto) {
+            const fh = await handle.getFileHandle(FICHEIRO, { create: true });
+            const w = await fh.createWritable();
+            try { await w.write(texto); await w.close(); }
+            catch (e) { try { await w.abort(); } catch (e2) { /* já fechado */ } throw e; }
+          }
+
+          // As escritas vão uma de cada vez; a última pedida é a que fica. Quem chega a meio espera e, se ainda houver o que
+          // escrever (pedido depois de a volta em curso ter visto `pendentes`), escreve-o a seguir.
+          async function despejar() {
+            if (aEscrever) {
+              try { await aEscrever; } catch (e) { /* a volta em curso trata dos seus erros */ }
+              return pendentes && estado === 'ok' ? despejar() : undefined;
+            }
+            aEscrever = (async () => {
+              while (pendentes && podeGravar()) {
+                const dados = pendentes; pendentes = null;
+                if (!autor) await guardarAutor('');
+                const corpo = autor + '\n' + JSON.stringify(dados);   // um autor novo também conta como mudança
+                if (corpo === ultimoTexto) continue;
+                const texto = JSON.stringify({ formato: 'painel-feed', versao: 1, app, titulo, versaoApp, autor, gerado: new Date().toISOString(), dados });
+                try { await gravar(texto); ultimoTexto = corpo; escritoEm = Date.now(); mudar('ok'); }
+                catch (e) {
+                  pendentes = pendentes || dados;      // tenta outra vez quando a licença voltar
+                  if (await permissao(false) !== 'granted') mudar('licenca');
+                  else mudar('erro', e?.message || String(e));
+                  break;
+                }
+              }
+            })();
+            try { await aEscrever; } finally { aEscrever = null; }
+          }
+
+          return {
+            subscrever(f) { ouvintes.add(f); f(info()); return () => ouvintes.delete(f); },
+            info,
+            /** Ao abrir a app: volta à pasta de antes, se a houver (sem clique, só se a licença ainda valer). */
+            async iniciar() {
+              if (!suportado) return info();
+              try { autor = limpar(await idb('readonly', s => s.get(CHAVE_AUTOR))); } catch (e) { /* sem nome guardado */ }
+              try { handle = (await idb('readonly', s => s.get(CHAVE))) || null; } catch (e) { handle = null; }
+              if (!handle) { mudar('sem'); return info(); }
+              // Uma pasta escolhida antes de haver nomes (app atualizada): pergunta uma vez, como ao escolher a pasta.
+              if (!autor) await guardarAutor(await perguntar(''));
+              mudar(await permissao(false) === 'granted' ? 'ok' : 'licenca');
+              await despejar();
+              return info();
+            },
+            /** Escolher a pasta (de um clique). Devolve false se o utilizador cancelou. */
+            async escolher() {
+              if (!suportado) return false;
+              try { handle = await window.showDirectoryPicker({ id: 'painel-eink', mode: 'readwrite' }); }
+              catch (e) { if (e?.name === 'AbortError') return false; mudar('erro', e?.message || String(e)); return false; }
+              try { await idb('readwrite', s => s.put(handle, CHAVE)); } catch (e) { /* fica só para esta sessão */ }
+              if (!autor) await guardarAutor(await perguntar(''));   // a primeira vez: quem é este computador (cancelar → código)
+              ultimoTexto = '';
+              mudar('ok'); await despejar();
+              return true;
+            },
+            /** Voltar a dar licença à pasta lembrada (de um clique). */
+            darAcesso,
+            /** Deixar de escrever para o painel (esquece a pasta). */
+            async esquecer() {
+              handle = null; pendentes = null; ultimosPedidos = null; ultimoTexto = '';
+              try { await idb('readwrite', s => s.delete(CHAVE)); } catch (e) { /* nada a esquecer */ }
+              mudar(suportado ? 'sem' : 'indisponivel');
+            },
+            /** Pergunta o nome deste computador (de um clique: link «mudar» na app). Cancelar não muda nada. Devolve o autor. */
+            pedirAutor,
+            /** Muda o nome deste computador (vazio → código «PC-XXXX») e regrava o ficheiro com os últimos dados. */
+            definirAutor,
+            /** Os dados mudaram (ou `forcar`): escreve-os (já, se houver pasta com licença; senão, quando houver). */
+            async escrever(dados, forcar = false) {
+              pendentes = dados; ultimosPedidos = dados;
+              if (forcar) ultimoTexto = '';      // regrava mesmo que os dados sejam iguais (p. ex. uma vez por dia: o «gerado» fica de hoje)
+              // Mesmo sem nada de novo para gravar, vê se a licença ainda vale: assim a perda dá-se a conhecer logo, e não só na próxima alteração.
+              if (podeGravar() && await permissao(false) !== 'granted') { mudar('licenca'); return; }
+              if (podeGravar()) await despejar();
+            },
+          };
+        }
+
+        // Os `dados` do impreskanban.painel.json. Tudo em KANBANS (soma de qtdKanbans), não em
+        // registos, exceto `registosMes`/`registosHoje`. Datas `AAAA-MM-DD` locais; `agora` é a referência.
+        // (v4.25.0: comparações com ontem/semana/mês anterior, hora, dia da semana, artigos, origens,
+        // ID tags e dias sem registos — o que o painel mostra do Operacional, Gestão e Qualidade.)
+        function dadosPainelKanban(lista, agora, descricaoErro = () => '', universo = null) {
+            const p2 = n => String(n).padStart(2, '0');
+            const dia = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+            const menos = n => { const d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - n); return dia(d); };
+            const hoje = dia(agora), inicioSemana = menos(6), mes = hoje.slice(0, 7);
+            const mesAnt = dia(new Date(agora.getFullYear(), agora.getMonth() - 1, 1)).slice(0, 7);
+            const qtd = r => { const n = Number(r.qtdKanbans); return Number.isFinite(n) && n > 0 ? n : 1; };
+            const validos = (Array.isArray(lista) ? lista : []).filter(r => r && /^\d{4}-\d{2}-\d{2}$/.test(r.data || ''));
+            const soma = l => l.reduce((t, r) => t + qtd(r), 0);
+            const noIntervalo = (a, b) => validos.filter(r => r.data >= a && r.data <= b);
+            const doDia = validos.filter(r => r.data === hoje);
+            const doMes = validos.filter(r => r.data.slice(0, 7) === mes);
+            // v4.27.0: o tipo de erro vai com a descrição (T_Erros), não com o código; sem descrição fica o código.
+            const erroTexto = r => String(descricaoErro(r.tipoErro) || '').trim() || r.tipoErro;
+            const porChave = (l, chave) => {
+                const m = new Map();
+                for (const r of l) { const k = String(chave(r) || '').trim() || '(sem valor)'; m.set(k, (m.get(k) || 0) + qtd(r)); }
+                return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+            };
+            const porDiaMap = new Map(porChave(noIntervalo(menos(13), hoje), r => r.data));
+            // Hoje por hora (08h–18h, como o dashboard Operacional).
+            const porHora = Array.from({ length: 11 }, (_, i) => ({ h: i + 8, n: 0 }));
+            for (const r of doDia) {
+                const t = r.timestamp ? new Date(r.timestamp) : null;
+                const h = t && !isNaN(t) ? t.getHours() : -1;
+                if (h >= 8 && h <= 18) porHora[h - 8].n += qtd(r);
+            }
+            // Média por dia da semana nas últimas 8 semanas (56 dias: cada dia da semana ocorre 8 vezes).
+            const somaSem = new Array(7).fill(0);
+            for (const r of noIntervalo(menos(55), hoje)) somaSem[new Date(r.data + 'T12:00:00').getDay()] += qtd(r);
+            const ultimo = validos.reduce((u, r) => (r.data > u ? r.data : u), '') || null;
+            const ultimoRegisto = validos.reduce((u, r) => (r.timestamp && r.timestamp > u ? r.timestamp : u), '') || null;
+            const comTag = doMes.filter(r => String(r.idTag || '').trim()).length;
+            // v4.26.0: páginas «Mês corrente» e «Ano corrente» — produção diária (todos os dias, com zeros),
+            // origens e tipos de erro. (`origens`/`erros` mantêm-se: são os do mês.)
+            const ano = hoje.slice(0, 4);
+            const doAno = validos.filter(r => r.data.slice(0, 4) === ano);
+            const diasDoPeriodo = (a, m) => { // m: 0-11, ou null para o ano inteiro
+                const ini = new Date(a, m === null ? 0 : m, 1), fim = m === null ? new Date(a + 1, 0, 1) : new Date(a, m + 1, 1);
+                const out = [];
+                for (let d = ini; d < fim; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) out.push(dia(d));
+                return out;
+            };
+            const serie = (l, dias) => { const m = new Map(porChave(l, r => r.data)); return dias.map(d => ({ data: d, n: m.get(d) || 0 })); };
+            const dias = (a, b) => Math.round((new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 86400000);
+            return {
+                hoje: soma(doDia),
+                ontem: soma(validos.filter(r => r.data === menos(1))),
+                semana: soma(noIntervalo(inicioSemana, hoje)),
+                semanaAnterior: soma(noIntervalo(menos(13), menos(7))),
+                mes: soma(doMes),
+                mesAnterior: soma(validos.filter(r => r.data.slice(0, 7) === mesAnt)),
+                registosMes: doMes.length,
+                registosHoje: doDia.length,
+                servicosAtivosHoje: new Set(doDia.map(r => r.servicoId || r.servico)).size,
+                ultimo,
+                ultimoRegisto,
+                diasSemRegisto: ultimo ? Math.max(0, dias(hoje, ultimo)) : null,
+                taxaIdTags: doMes.length ? Math.round((comTag / doMes.length) * 1000) / 1000 : null,
+                porHora,
+                porDiaSemana: somaSem.map((t, d) => ({ d, n: Math.round((t / 8) * 10) / 10 })),
+                porDia: Array.from({ length: 14 }, (_, i) => { const d = menos(13 - i); return { data: d, n: porDiaMap.get(d) || 0 }; }),
+                erros: porChave(doMes, erroTexto).map(([tipo, n]) => ({ tipo, n })),
+                servicos: porChave(doMes, r => r.servico || r.servicoId).map(([nome, n]) => ({ nome, n })),
+                servicosHoje: porChave(doDia, r => r.servico || r.servicoId).map(([nome, n]) => ({ nome, n })),
+                artigos: porChave(doMes, r => r.artigoDescricao || r.artigo).map(([nome, n]) => ({ nome, n })),
+                origens: porChave(doMes, r => r.origem).map(([nome, n]) => ({ nome, n })),
+                mesPorDia: serie(doMes, diasDoPeriodo(agora.getFullYear(), agora.getMonth())),
+                ano: soma(doAno),
+                anoPorMes: Array.from({ length: 12 }, (_, m) => { const k = `${ano}-${p2(m + 1)}`; return { mes: k, n: soma(doAno.filter(r => r.data.slice(0, 7) === k)) }; }),
+                anoOrigens: porChave(doAno, r => r.origem).map(([nome, n]) => ({ nome, n })),
+                anoErros: porChave(doAno, erroTexto).map(([tipo, n]) => ({ tipo, n })),
+                // v4.31.0: universo de kanbans avaliado em cada mês (os últimos 12 com valor); o painel usa o mais recente.
+                universoPorMes: Object.entries(universo && typeof universo === 'object' ? universo : {})
+                    .filter(([m, n]) => /^\d{4}-\d{2}$/.test(m) && Number.isFinite(Number(n)) && Number(n) > 0)
+                    .sort(([a], [b]) => (a < b ? -1 : 1)).slice(-12).map(([mes, n]) => ({ mes, n: Math.round(Number(n)) }))
+            };
+        }
+
+        const descricaoTipoErro = codigo => { const e = tErros.find(x => String(x.Codigo ?? x.codigo) === String(codigo)); return e ? (e.Descricao || e.descricao || '') : ''; };
+        const painelEink = criarEscritorPainel({ app: 'impreskanban-v5', titulo: 'ImpresKanban v5 (teste)', versaoApp: APP_VERSION });
+        let painelTimer = null;
+        // Agrupa gravações seguidas (o registo em batch e a importação gravam várias vezes).
+        function agendarPainel() {
+            clearTimeout(painelTimer);
+            painelTimer = setTimeout(() => painelEink.escrever(dadosPainelKanban(registos, new Date(), descricaoTipoErro, universoKanbans)), 2000);
+        }
+        function mostrarPainel(i) {
+            const btn = document.getElementById('btnPainel'), txt = document.getElementById('painelEstado');
+            if (!btn || !txt) return;
+            const hora = i.escritoEm ? new Date(i.escritoEm).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '';
+            btn.dataset.estado = i.estado;
+            btn.disabled = i.estado === 'indisponivel';
+            // v4.34.0: sem gravar (licença perdida, erro), uma faixa no topo avisa; o botão serve se o clique-em-qualquer-sítio for recusado.
+            const faixa = document.getElementById('painelAviso');
+            if (faixa) {
+                faixa.classList.toggle('hidden', !i.aviso);
+                document.getElementById('painelAvisoTxt').textContent = i.aviso || '';
+                document.getElementById('painelAvisoBtn').textContent = i.estado === 'licenca' ? 'Dar acesso' : 'Escolher a pasta';
+            }
+            btn.textContent = i.estado === 'licenca' ? 'Dar acesso à pasta' : i.estado === 'ok' ? 'Escolher outra pasta' : 'Escolher pasta';
+            // v4.33.0: quem grava — o nome deste computador, pedido ao escolher a pasta (sem nome, um código PC-XXXX).
+            const quem = document.getElementById('painelQuem'), autor = document.getElementById('painelAutor');
+            if (quem) quem.style.display = i.pasta && i.autor ? '' : 'none';
+            if (autor) autor.textContent = i.autor || '';
+            txt.textContent = ({
+                indisponivel: 'Este browser não consegue gravar numa pasta (use o Chrome ou o Edge de computador).',
+                sem: 'Nenhuma pasta escolhida: o painel não recebe os kanbans impressos.',
+                licenca: `O browser pede licença outra vez para gravar na pasta «${i.pasta}» (acontece ao reabrir a app).`,
+                ok: `A gravar ${i.ficheiro} na pasta «${i.pasta}»${hora ? ` — última vez às ${hora}` : ''}.`,
+                erro: `Não foi possível gravar ${i.ficheiro}: ${i.erro}`
+            })[i.estado] || '';
+        }
+        // Universo de kanbans (v4.31.0): avaliado todos os meses; o painel mostra feitos no ano ÷ universo do último mês.
+        const STORAGE_UNIVERSO = 'kanban_v5_universo_mensal';   // { 'AAAA-MM': n }
+        let universoKanbans = {};
+        function carregarUniversoPainel() {
+            try {
+                const v = JSON.parse(localStorage.getItem(STORAGE_UNIVERSO));
+                if (v && typeof v === 'object' && !Array.isArray(v)) universoKanbans = v;
+            } catch (e) { /* valor ilegível: começa vazio */ }
+        }
+        function mostrarUniversoPainel() {
+            const el = document.getElementById('universoLista');
+            if (!el) return;
+            const meses = Object.keys(universoKanbans).sort().slice(-6).reverse();
+            el.textContent = meses.length ? 'Guardado: ' + meses.map(m => `${m}: ${universoKanbans[m]}`).join(' · ') : 'Ainda sem valores.';
+        }
+        function ligarUniversoPainel() {
+            const mes = document.getElementById('universoMes'), n = document.getElementById('universoN'), btn = document.getElementById('btnUniverso');
+            if (!mes || !n || !btn) return;
+            const d = new Date();
+            mes.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            mostrarUniversoPainel();
+            btn.addEventListener('click', () => {
+                const valor = Math.round(Number(n.value));
+                if (!/^\d{4}-\d{2}$/.test(mes.value) || !Number.isFinite(valor)) return;
+                if (valor > 0) universoKanbans[mes.value] = valor; else delete universoKanbans[mes.value];   // 0 ou vazio apaga o mês
+                try { localStorage.setItem(STORAGE_UNIVERSO, JSON.stringify(universoKanbans)); }
+                catch (e) { mostrarAlerta('Erro ao guardar o universo de kanbans: ' + e.message, 'warning'); }
+                n.value = '';
+                mostrarUniversoPainel();
+                painelEink.escrever(dadosPainelKanban(registos, new Date(), descricaoTipoErro, universoKanbans));
+            });
+        }
+        function ligarPainelEink() {
+            painelEink.subscrever(mostrarPainel);
+            const btn = document.getElementById('btnPainel');
+            const acaoPainel = () => {
+                const acao = painelEink.info().estado === 'licenca' ? painelEink.darAcesso() : painelEink.escolher();
+                acao.then(() => painelEink.escrever(dadosPainelKanban(registos, new Date(), descricaoTipoErro, universoKanbans)));
+            };
+            if (btn) btn.addEventListener('click', acaoPainel);
+            document.getElementById('painelAvisoBtn')?.addEventListener('click', acaoPainel);
+            const btnAutor = document.getElementById('btnPainelAutor');
+            if (btnAutor) btnAutor.addEventListener('click', () => painelEink.pedirAutor());
+            painelEink.iniciar().then(() => painelEink.escrever(dadosPainelKanban(registos, new Date(), descricaoTipoErro, universoKanbans)));
+            // v4.34.0: ao reabrir, o browser pede licença outra vez para gravar na pasta e só a deixa pedir num gesto do utilizador.
+            // Desde a v4.32.1 o 1.º clique na app pedia-a; agora é o próprio escritor (v1.27.0) que o ouve e, dada a licença, regrava
+            // sempre (o «gerado» fica de hoje). Recusada, fica o botão «Dar acesso» na faixa do topo.
+            // «Hoje» e «7 dias» mudam com o dia, mesmo sem registos novos.
+            setInterval(() => painelEink.escrever(dadosPainelKanban(registos, new Date(), descricaoTipoErro, universoKanbans)), 10 * 60 * 1000);
+            // Envio diário às 12h nos dias úteis (com a app aberta; se for aberta depois das 12h, envia nessa altura).
+            setInterval(envioDiarioPainel, 60 * 1000);
+            envioDiarioPainel();
+        }
+        const CHAVE_ENVIO_PAINEL = 'kanban_v5_painel_ultimo_envio';
+        function envioDiarioPainel() {
+            const agora = new Date();
+            const dia = agora.getDay();
+            if (dia === 0 || dia === 6 || agora.getHours() < 12) return;
+            if (painelEink.info().estado !== 'ok') return;   // sem pasta/licença: tenta no minuto seguinte
+            const hoje = `${agora.getFullYear()}-${agora.getMonth() + 1}-${agora.getDate()}`;
+            try { if (localStorage.getItem(CHAVE_ENVIO_PAINEL) === hoje) return; } catch (e) { /* sem storage: envia na mesma */ }
+            try { localStorage.setItem(CHAVE_ENVIO_PAINEL, hoje); } catch (e) { /* ignora */ }
+            painelEink.escrever(dadosPainelKanban(registos, agora, descricaoTipoErro, universoKanbans), true);
         }
 
         function carregarDados() {
@@ -8439,12 +8933,16 @@
 
 
         /* =====================================================
-         * KANBAN KPI ANALYZER v5.1.1
+         * KANBAN KPI ANALYZER v5.2.0
          * =====================================================
          * 
          * Data: 24 de Dezembro de 2026
          * 🎨 Design: Medical Brutalist - Profissional e Distinto
          * 🔒 Segurança: XSS Protection com escapeHTML()
+         * 
+         * CHANGELOG v5.2.0 (Gravação para o painel e-ink):
+         * - 📟 Escritor do painel e universo de kanbans, iguais aos da app
+         *   publicada (v4.36.2); ficheiro próprio impreskanban-v5.painel.json
          * 
          * CHANGELOG v5.1.1 (Dados separados da app publicada):
          * - 🔒 Chaves com o prefixo kanban_v5_ e cache próprio; "Limpar
