@@ -1,19 +1,17 @@
 /* =====================================================
    SERVICE WORKER — Kanban KPI Analyzer
-   Versão: 5.2.1
+   Versão: 5.3.0
    ------------------------------------------------
    Estratégia:
    - App shell (HTML, manifest, ícones): cache-first,
      com atualização em segundo plano (stale-while-revalidate)
-   - Bibliotecas CDN (xlsx.js, jsPDF, autotable):
-     cache-first — depois da 1ª visita online ficam
-     disponíveis offline (necessárias para exportar
-     Excel/PDF sem ligação à internet)
+   - Sem recursos externos: as bibliotecas de Excel e PDF vão
+     dentro do index.html (v5.3.0)
    - CACHE_NAME está ligado à versão da app: cada bump de
      versão invalida automaticamente o cache antigo
    ===================================================== */
 
-const APP_VERSION = '5.2.1';
+const APP_VERSION = '5.3.0';
 // Prefixo próprio: a app publicada partilha a origem e o CacheStorage (v5.1.1)
 const CACHE_PREFIXO = 'kanban-kpi-beta5-';
 const CACHE_NAME = `${CACHE_PREFIXO}${APP_VERSION}`;
@@ -26,35 +24,14 @@ const APP_SHELL = [
     './icons/icon-512.png'
 ];
 
-const CDN_ASSETS = [
-    'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js'
-];
-
 // ==========================================
-// INSTALL — pré-cache do app shell + libs CDN
+// INSTALL — pré-cache do app shell
 // ==========================================
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            // App shell: se falhar, a instalação do SW falha (é essencial)
-            const shellPromise = cache.addAll(APP_SHELL);
-
-            // CDN: melhor esforço — não bloquear a instalação se uma
-            // biblioteca externa estiver indisponível no momento
-            const cdnPromise = Promise.allSettled(
-                CDN_ASSETS.map((url) =>
-                    // 'cors' (não 'no-cors'): respostas opacas são incompatíveis
-                    // com a verificação SRI dos scripts CDN (v4.11.1)
-                    fetch(url, { mode: 'cors' })
-                        .then((resp) => cache.put(url, resp))
-                        .catch((err) => console.warn('[SW] Falha ao pré-cachear:', url, err))
-                )
-            );
-
-            return Promise.all([shellPromise, cdnPromise]);
-        }).then(() => self.skipWaiting())
+        // Se falhar, a instalação do SW falha (é essencial)
+        caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+            .then(() => self.skipWaiting())
     );
 });
 
