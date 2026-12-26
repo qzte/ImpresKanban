@@ -4,6 +4,16 @@
 
 ---
 
+## v4.38.3 — 26 Dez 2026
+
+### 🛡️ Proteção dos dados
+
+- **Limpar todos os dados já não esvazia o backup da pasta partilhada.** Uma gravação automática que estivesse pendente gravava uma lista vazia por cima. Agora é cancelada, também nas outras abas, e a seguir a app avisa que a pasta tem outra versão em vez de a substituir.
+- Um backup sem registos nunca substitui um com registos sem ficar uma cópia em `copias-backup/`.
+- **Testes:** `e2e/backup-pasta.e2e.js`.
+
+---
+
 ## v4.38.2 — 26 Dez 2026
 
 ### 🐛 Correções
