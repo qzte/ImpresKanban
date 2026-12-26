@@ -23,10 +23,10 @@ const MIME = {
     '.png': 'image/png',
 };
 
-// Código do index.html sem as bibliotecas embutidas (v4.37.0): os testes que
+// Código de index.html (ou v5/index.html) sem as bibliotecas embutidas (v4.37.0): os testes que
 // procuram padrões no nosso código não devem tropeçar em código de terceiros
-function lerCodigoDaApp() {
-    return fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')
+function lerCodigoDaApp(ficheiro = 'index.html') {
+    return fs.readFileSync(path.join(ROOT, ficheiro), 'utf8')
         .replace(/^<script type="text\/plain" id="biblioteca-[\s\S]*?<\/script>$/gm, '');
 }
 
@@ -169,9 +169,43 @@ async function lerStorageJSON(page, chave) {
     return page.evaluate(k => storageGetJSON(k), chave);
 }
 
+// Pasta partilhada a fingir (File System Access API), para o backup automático.
+// `inicial`: ficheiros que a pasta já tem (nome → texto).
+async function pastaFalsa(page, inicial = {}) {
+    await page.evaluate(ini => {
+        const raiz = { ...ini }, copias = {};
+        window.__PASTA = { raiz, copias, escritas: 0 };
+        const escritor = (alvo, nome) => ({
+            async write(x) { this.t = (this.t || '') + x; },
+            async close() { alvo[nome] = this.t || ''; window.__PASTA.escritas++; },
+            async abort() {},
+        });
+        const naoExiste = () => Object.assign(new Error('nao existe'), { name: 'NotFoundError' });
+        const dirCopias = {
+            async getFileHandle(nome, op) { return { async createWritable() { return escritor(copias, nome); } }; },
+            async removeEntry(nome) { delete copias[nome]; },
+            keys: async function* () { for (const k of Object.keys(copias)) yield k; },
+        };
+        const handle = {
+            kind: 'directory', name: 'partilhada',
+            async queryPermission() { return 'granted'; },
+            async requestPermission() { return 'granted'; },
+            async getFileHandle(nome, op) {
+                if (!(nome in raiz) && !(op && op.create)) throw naoExiste();
+                return {
+                    async getFile() { const t = raiz[nome]; return { size: t.length, lastModified: 0, async text() { return t; } }; },
+                    async createWritable() { return escritor(raiz, nome); },
+                };
+            },
+            async getDirectoryHandle() { return dirCopias; },
+        };
+        window.showDirectoryPicker = async () => handle;
+    }, inicial);
+}
+
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
 
 module.exports = {
     iniciarServidor, abrirApp, lerStorageJSON, criarRegisto, REFERENCIAS, DATA_PADRAO, chromium,
-    FIXTURES_DIR, lerCodigoDaApp,
+    FIXTURES_DIR, lerCodigoDaApp, pastaFalsa,
 };

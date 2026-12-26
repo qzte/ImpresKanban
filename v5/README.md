@@ -2,9 +2,9 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 5.4.1 — `v5/index.html`
+**Versão atual:** 5.5.0 — `v5/index.html`
 
-> ⚠️ **Em validação.** Parte da linha 4.12 e ainda não inclui o que a app publicada (raiz do repositório) ganhou da 4.13 à 4.36.2. Os dados são guardados à parte dos da app publicada.
+> ⚠️ **Em validação.** Tem tudo o que a app publicada (raiz do repositório) tem até à 4.38.1. Os dados são guardados à parte dos dela: para os trazer, faça lá um backup e use aqui **Recuperar Backup**.
 
 ---
 
@@ -74,7 +74,7 @@ Preencha os campos obrigatórios e opcionais no separador **Registos → Identif
 | ID Tag | Opcional | Identificador de etiqueta física |
 | Observações | Opcional | Campo de texto livre |
 
-> Quando o Tipo de Erro é **KB Perdido**, o campo **Último Estado do RFID** torna-se obrigatório.
+> Quando o Tipo de Erro é **KB Perdido**, o campo **Último Estado do RFID** torna-se obrigatório. Com **ID Tag ilegível ou em falta**, é o campo **ID Tag**.
 
 ### Passo 3: Registo em Batch
 
@@ -84,6 +84,8 @@ Aceda a **Registos → Batch** para registar múltiplos itens de uma vez:
 |---|---|
 | **Múltiplos Artigos** | Um serviço → vários artigos diferentes |
 | **Múltiplos Serviços** | Um artigo → vários serviços diferentes |
+
+Ou grava tudo, ou nada: se uma linha estiver errada, a app diz qual e não grava nenhuma.
 
 ### Passo 4: Análise no Dashboard
 
@@ -118,6 +120,10 @@ Ficheiro Excel (`.xlsx`) com as seguintes folhas obrigatórias:
 
 ---
 
+### Backup automático na pasta partilhada
+
+Em **Gestão dos Dados → Backup & Recuperação** escolha uma pasta (Chrome ou Edge de computador). Cada alteração é gravada, uns segundos depois, em `impreskanban-v5_backup.json`. A app publicada usa outro nome (`impreskanban_backup.json`), por isso as duas podem usar a mesma pasta. Se outra pessoa gravou entretanto, a app avisa e não grava por cima.
+
 ### Painel e-ink
 
 Em **Gestão dos Dados → Painel e-ink** escolha uma pasta partilhada (Chrome ou Edge de computador). A v5 grava lá `impreskanban.painel.json` com o resumo dos registos. É o mesmo ficheiro da app publicada: na mesma pasta, o painel mostra os dados da última que gravou.
@@ -135,7 +141,7 @@ Em **Gestão dos Dados → Painel e-ink** escolha uma pasta partilhada (Chrome o
 
 ### Ao mudar o código
 
-Depois de alterar um `<script>` de `v5/index.html`, correr `node scripts/csp-hashes.js --atualizar` na raiz do repositório; sem isso o browser recusa o script e a app não arranca (o CI verifica). Nos botões usar `data-acao="nomeDaFunção"` em vez de `onclick`; ver `executarAcao`.
+Depois de alterar um `<script>` ou `<style>` de `v5/index.html`, correr `node scripts/csp-hashes.js --atualizar` na raiz do repositório; sem isso o browser recusa-o e a app não arranca (o CI verifica). Nos botões usar `data-acao="nomeDaFunção"` em vez de `onclick`; ver `executarAcao`. Nos estilos usar `data-estilo="…"` em vez de `style="…"`.
 
 ### Recursos Utilizados
 - **SheetJS (xlsx.js):** Processamento de ficheiros Excel (embutido, como o jsPDF: ver `bibliotecas/`)
@@ -151,6 +157,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **5.5.0** | 26 Dez 2026 | ✨ Tudo o que a app publicada tem: backup na pasta partilhada, batch «tudo ou nada», ID Tag obrigatório, filtro por tipo de erro, Excel do detalhe |
 | **5.4.1** | 26 Dez 2026 | 🛡️ Proteção dos dados: duas abas, dados danificados, Excel com números e datas, referências inválidas, edição de registos antigos |
 | **5.4.0** | 25 Dez 2026 | 🔒 Só corre o código da app (CSP); indicador de backup verde só com um ficheiro |
 | **5.3.0** | 25 Dez 2026 | 🔒 Backups manipulados não correm código; bibliotecas atuais e offline; dados em IndexedDB; importar backup junta |
