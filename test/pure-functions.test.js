@@ -497,7 +497,7 @@ describe('lerQtdKanbans (v4.29.0)', () => {
 describe('filtrarRegistosUtilizaveis normaliza qtdKanbans (v4.36.1)', () => {
     // Um backup JSON com texto/HTML em qtdKanbans entrava sem escape no
     // Histórico e nos totais. Agora fica sempre um inteiro ≥ 1.
-    const { filtrarRegistosUtilizaveis } = carregarFuncoesPuras(['lerQtdKanbans', 'filtrarRegistosUtilizaveis']);
+    const { filtrarRegistosUtilizaveis } = carregarFuncoesPuras(['lerQtdKanbans', 'lerDataExcel', 'filtrarRegistosUtilizaveis']);
     const qtd = v => filtrarRegistosUtilizaveis([{ uuid: 'a', qtdKanbans: v }])[0].qtdKanbans;
 
     for (const [valor, esperado] of [[3, 3], ['4', 4], [' 5 ', 5]]) {
@@ -596,4 +596,17 @@ describe('fundirRegistos (v4.38.0)', () => {
     test('editado aqui e eliminado lá: a edição não se perde', () => {
         assert.deepEqual(ids(fundirRegistos(base, [r('a', 5), r('b')], [r('b')])), ['a', 'b']);
     });
+});
+
+describe('lerDataExcel (v4.38.1)', () => {
+    const { lerDataExcel } = carregarFuncoesPuras(['lerDataExcel']);
+    const casos = [
+        [46266, '2026-09-01'], [46266.9, '2026-09-01'], ['2026-09-01', '2026-09-01'], ['2026-09-01T10:00:00Z', '2026-09-01'],
+        ['01/09/2026', '2026-09-01'], ['1-9-2026', '2026-09-01'], ['1/9/2026 10:30', '2026-09-01'],
+        ['31/02/2026', ''], ['ontem', ''], ['', ''], [undefined, ''], [-5, ''], [NaN, ''],
+    ];
+    for (const [valor, esperado] of casos) {
+        test(`${JSON.stringify(valor)} → "${esperado}"`, () => assert.equal(lerDataExcel(valor), esperado));
+    }
+    test('ficheiro com base 1904', () => assert.equal(lerDataExcel(46266 - 1462, true), '2026-09-01'));
 });

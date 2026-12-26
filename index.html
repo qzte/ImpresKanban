@@ -30,8 +30,8 @@
            cabeçalho, só o próprio HTML. Testado em e2e/csp.e2e.js. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
-        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-LiuYwWs5WHXPEwVjcnPnb8/Jo2L0QVc+TJr5rvrYVoU=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
-        style-src 'self' 'sha256-cyhk4tI5NGDEVambvif0mIV/oXXpaNY+Hj5SAfCb6hE=' https://fonts.googleapis.com;
+        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-ktEZ5GH01CX1LSL2/paj5aKkuwWPdA4WNZbWaKIPrug=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'self' 'sha256-SJNxxnASVKHksmByHTa15Sm5VxPdLa9LVU4YexxaJjI=' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
         connect-src 'self';
@@ -111,7 +111,7 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v4.38.0 - MEDICAL BRUTALIST DESIGN
+           KANBAN KPI ANALYZER v4.38.1 - MEDICAL BRUTALIST DESIGN
            Healthcare Professional Interface
 
            Histórico de versões: versao.md (o changelog que estava aqui
@@ -2993,7 +2993,7 @@
                 const timestamp = new Date().toISOString();
                 const backup = await criarObjetoBackup(timestamp);
                 const dataStr = JSON.stringify(backup);
-                const dataBackup = timestamp.split('T')[0].replace(/-/g, '');
+                const dataBackup = formatarDataParaInput(new Date()).replace(/-/g, '');
                 const fileName = `Kanban_Backup_Semanal_${dataBackup}.json`;
                 const dataBlob = new Blob([dataStr], { type: 'application/json' });
 
@@ -4367,7 +4367,7 @@
             await mostrarCitacao();
 
             // Definir data atual
-            document.getElementById('data').valueAsDate = new Date();
+            document.getElementById('data').value = formatarDataParaInput(new Date()); // local; valueAsDate usa UTC (v4.38.1)
 
             // Migrar dados de instalações ≤ v4.22.0 do localStorage para o
             // IndexedDB (v4.23.0) ANTES de os carregar — sem isto, uma
@@ -4725,28 +4725,40 @@
                     const msg = `Foram encontrados ${dadosExcel.length} registos.\n\nDeseja importar e ADICIONAR aos dados existentes?\n\nATENÇÃO: Os registos atuais (${registos.length}) serão mantidos.`;
                     if (!confirm(msg)) return;
 
-                    const dadosImportados = dadosExcel.map(r => ({
-                        uuid: r.UUID || gerarUUID(),
-                        id: r.ID || Date.now() + Math.random(),
-                        data: r.Data || '',
-                        utilizadorUUID: r['Utilizador UUID'] || '',
-                        utilizadorNome: r['Utilizador Nome'] || '',
-                        utilizadorEmail: r['Utilizador Email'] || '',
-                        servicoId: r['Serviço ID'] || '',
-                        servico: r['Serviço'] || '',
-                        local: r.Local || '',
-                        artigo: r.Artigo || '',
-                        artigoDescricao: r['Artigo Descrição'] || '',
-                        idTag: r['ID Tag'] || '',
-                        armazem: r['Armazém'] || '',
-                        origem: r.Origem || '',
-                        qtdKanbans: lerQtdKanbans(r['Quantidade Kanbans']) ?? 1,
-                        tipoErro: r['Tipo Erro'] || '',
-                        ultimoEstadoRFID: r['Ultimo Estado do RFID'] || r['Último Estado do RFID'] || '',
-                        obs: r['Observações'] || '',
-                        timestamp: r.Timestamp || new Date().toISOString(),
-                        dataModificacao: r['Data Modificação'] || new Date().toISOString()
-                    }));
+                    const base1904 = !!workbook.Workbook?.WBProps?.date1904;
+                    const dadosImportados = dadosExcel.map(r => {
+                        const texto = campo => String(r[campo] ?? '').trim();
+                        // Só um instante válido: um inválido rebentava a ordenação
+                        const instante = v => typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : new Date().toISOString();
+                        // Valores canónicos das referências, como no formulário. O
+                        // Excel perde os zeros à esquerda quando a célula é numérica
+                        const servicoRef = encontrarServico(texto('Serviço ID'));
+                        const artigoRef = encontrarArtigo(texto('Artigo'));
+                        const zeros = (campo, n) => typeof r[campo] === 'number' ? texto(campo).padStart(n, '0') : texto(campo);
+                        return {
+                            uuid: texto('UUID') || gerarUUID(),
+                            id: r.ID || Date.now() + Math.random(),
+                            data: lerDataExcel(r.Data, base1904),
+                            utilizadorUUID: texto('Utilizador UUID'),
+                            utilizadorNome: texto('Utilizador Nome'),
+                            utilizadorEmail: texto('Utilizador Email'),
+                            servicoId: servicoRef ? String(servicoRef.ID_Servico) : texto('Serviço ID'),
+                            servico: texto('Serviço'),
+                            local: texto('Local'),
+                            artigo: artigoRef ? String(artigoRef.CODIGO) : zeros('Artigo', 10),
+                            artigoDescricao: texto('Artigo Descrição'),
+                            idTag: texto('ID Tag'),
+                            armazem: zeros('Armazém', 2),
+                            origem: texto('Origem'),
+                            qtdKanbans: lerQtdKanbans(r['Quantidade Kanbans']) ?? 1,
+                            tipoErro: texto('Tipo Erro'),
+                            ultimoEstadoRFID: texto('Ultimo Estado do RFID') || texto('Último Estado do RFID'),
+                            obs: texto('Observações'),
+                            timestamp: instante(r.Timestamp),
+                            dataModificacao: instante(r['Data Modificação'])
+                        };
+                    });
+                    const semData = dadosImportados.filter(r => !r.data).length;
 
                     // Um registo com UUID é duplicado se esse UUID já existe — é a
                     // identidade do registo, como na importação de backup JSON.
@@ -4758,7 +4770,7 @@
                     const novos = new Set();
                     dadosExcel.forEach((linha, i) => {
                         const novoRegisto = dadosImportados[i];
-                        const repetido = linha.UUID
+                        const repetido = String(linha.UUID ?? '').trim()
                             ? uuidsExistentes.has(novoRegisto.uuid)
                             : validarDuplicados(novoRegisto);
                         if (repetido) { duplicados++; }
@@ -4768,8 +4780,9 @@
                     if (await salvarDados()) {
                         let mensagem = `✅ Importação concluída!<br>${adicionados} registos adicionados`;
                         if (duplicados > 0) mensagem += `<br>⚠️ ${duplicados} duplicados ignorados`;
+                        if (semData > 0) mensagem += `<br>⚠️ ${semData} linhas sem data válida (use DD/MM/AAAA) — não aparecem nos filtros por data`;
                         mensagem += `<br>Total atual: ${registos.length} registos`;
-                        mostrarAlerta(mensagem, 'success');
+                        mostrarAlerta(mensagem, semData > 0 ? 'warning' : 'success', semData > 0 ? 15000 : undefined);
                     } else {
                         // Gravação falhou: reverter os registos importados em memória
                         // para não ficarem "adicionados" sem terem sido persistidos
@@ -5085,6 +5098,11 @@
 
             const reader = new FileReader();
             reader.onload = async function(e) {
+                // Um ficheiro recusado deixava as tabelas novas (incompletas) em
+                // memória, e um backup feito a seguir saía sem elas (v4.38.1)
+                const anteriores = { tArtigo, tServicos, tUtilizadores, tErros, tOrigem };
+                const reporTabelas = () => { ({ tArtigo, tServicos, tUtilizadores, tErros, tOrigem } = anteriores); };
+                let guardadas = false;
                 try {
                     const data = new Uint8Array(e.target.result);
                     const workbook = XLSX.read(data, { type: 'array' });
@@ -5188,12 +5206,18 @@
 
                     // Validar estrutura das tabelas
                     if (!validarEstruturaReferencias()) {
+                        reporTabelas();
                         mostrarLoadingReferencia(false);
                         return;
                     }
 
                     // Salvar no localStorage
-                    await salvarReferencias();
+                    if (!(await salvarReferencias())) {
+                        reporTabelas();
+                        mostrarLoadingReferencia(false);
+                        return;
+                    }
+                    guardadas = true;
 
                     // Atualizar interface
                     await atualizarInterfaceReferencias();
@@ -5209,6 +5233,7 @@
                     mostrarAlertaReferencia(msg, 'success');
                     
                 } catch (error) {
+                    if (!guardadas) reporTabelas();
                     mostrarLoadingReferencia(false);
                     mostrarAlertaReferencia('❌ Erro ao carregar ficheiro: ' + error.message, 'warning');
                 }
@@ -5311,23 +5336,30 @@
         }
 
         async function salvarReferencias() {
-            const resultados = await Promise.all([
-                storageSetJSON(STORAGE_REF_ARTIGO, tArtigo),
-                storageSetJSON(STORAGE_REF_SERVICOS, tServicos),
-                storageSetJSON(STORAGE_REF_UTILIZADORES, tUtilizadores),
-                storageSetJSON(STORAGE_REF_ERROS, tErros),
-                storageSetJSON(STORAGE_REF_ORIGEM, tOrigem),  // NOVO: Salvar origens
-            ]);
-            if (resultados.every(r => r.ok)) backupPasta.alterado();   // v4.32.0: as referências também vão no backup da pasta
-            const falha = resultados.find(r => !r.ok);
+            // As 5 tabelas na mesma transação: ou ficam todas, ou nenhuma (v4.38.1)
+            const tabelas = [
+                [STORAGE_REF_ARTIGO, tArtigo], [STORAGE_REF_SERVICOS, tServicos], [STORAGE_REF_UTILIZADORES, tUtilizadores],
+                [STORAGE_REF_ERROS, tErros], [STORAGE_REF_ORIGEM, tOrigem]
+            ].map(([chave, tabela]) => [chave, JSON.stringify(tabela)]);
+            let falha = null;
+            try {
+                await idbTransacao('readwrite', store => tabelas.map(([chave, texto]) => store.put(texto, chave))[0]);
+            } catch (e) {
+                falha = e.semIndexedDB
+                    ? tabelas.map(([chave, texto]) => _storageSetLS(chave, texto)).find(r => !r.ok)
+                    : { quotaExcedida: erroDeQuota(e), erro: e };
+            }
             if (falha) {
                 mostrarAlertaReferencia(
                     falha.quotaExcedida
-                        ? '❌ Espaço de armazenamento esgotado — as referências podem não ter ficado todas gravadas.'
+                        ? '❌ Espaço de armazenamento esgotado — as referências NÃO foram gravadas.'
                         : 'Erro ao salvar referências: ' + falha.erro.message,
                     'warning'
                 );
+                return false;
             }
+            backupPasta.alterado();   // v4.32.0: as referências também vão no backup da pasta
+            return true;
         }
 
         // Garantir funções de referência no escopo global
@@ -6246,13 +6278,20 @@
             const servicoRef = encontrarServico(servicoIdIntroduzido);
             const artigoRef = encontrarArtigo(artigoIntroduzido);
 
-            if (tServicos.length > 0 && !servicoRef) {
+            // Ao editar, o serviço/artigo que o registo já tinha é aceite mesmo que
+            // tenha saído das referências — não se conseguia mudar nem as
+            // observações de um registo antigo (v4.38.1)
+            const original = registoEmEdicao ? registos.find(r => r.uuid === registoEmEdicao) : null;
+            const servicoAntigo = !servicoRef && original && String(original.servicoId ?? '') === servicoIdIntroduzido ? original : null;
+            const artigoAntigo = !artigoRef && original && String(original.artigo ?? '') === artigoIntroduzido ? original : null;
+
+            if (tServicos.length > 0 && !servicoRef && !servicoAntigo) {
                 mostrarAlerta('⚠️ ID de Serviço não existe nas referências.\n\nSelecione um serviço da lista para que o registo fique associado à descrição e local corretos.', 'warning');
                 document.getElementById('servicoId').focus();
                 return;
             }
 
-            if (tArtigo.length > 0 && !artigoRef) {
+            if (tArtigo.length > 0 && !artigoRef && !artigoAntigo) {
                 mostrarAlerta('⚠️ Código de Artigo não existe nas referências.\n\nSelecione um artigo da lista — o Armazém é preenchido automaticamente a partir dele.', 'warning');
                 document.getElementById('artigo').focus();
                 return;
@@ -6271,16 +6310,19 @@
                 // mesmo artigo/serviço é sempre gravado da mesma forma (ex.: código
                 // com os zeros à esquerda) e agrupa corretamente nos dashboards
                 servicoId: servicoRef ? String(servicoRef.ID_Servico) : servicoIdIntroduzido,
-                servico: servicoRef ? (servicoRef.Servico || '') : document.getElementById('servico').value.trim(),
-                local: servicoRef ? (servicoRef.Local || '') : document.getElementById('local').value.trim(),
+                servico: servicoRef ? (servicoRef.Servico || '') : servicoAntigo ? (servicoAntigo.servico || '') : document.getElementById('servico').value.trim(),
+                local: servicoRef ? (servicoRef.Local || '') : servicoAntigo ? (servicoAntigo.local || '') : document.getElementById('local').value.trim(),
                 artigo: artigoRef ? String(artigoRef.CODIGO) : artigoIntroduzido,
-                artigoDescricao: artigoRef ? (artigoRef.DESCRICAO_CODIGO || artigoRef.DESCRICAO || '') : document.getElementById('artigoDescricao').value.trim(),
+                artigoDescricao: artigoRef ? (artigoRef.DESCRICAO_CODIGO || artigoRef.DESCRICAO || '') : artigoAntigo ? (artigoAntigo.artigoDescricao || '') : document.getElementById('artigoDescricao').value.trim(),
                 idTag: document.getElementById('idTag').value.trim(),
-                armazem: artigoRef ? String(artigoRef.ARMAZEM || '') : document.getElementById('armazem').value.trim(),
+                armazem: artigoRef ? String(artigoRef.ARMAZEM || '') : artigoAntigo ? (artigoAntigo.armazem || '') : document.getElementById('armazem').value.trim(),
                 origem: document.getElementById('origem').value,
                 qtdKanbans: parseInt(document.getElementById('qtdKanbans').value) || 1,
                 tipoErro: tipoErro, // Agora garantidamente preenchido
-                ultimoEstadoRFID: exigeUltimoEstadoRFID ? ultimoEstadoRFID : '',
+                // Tipo de erro que já não está nas referências: não se sabe se é
+                // KB Perdido, por isso mantém-se o estado que o registo tinha
+                ultimoEstadoRFID: exigeUltimoEstadoRFID ? ultimoEstadoRFID
+                    : original && String(original.tipoErro ?? '') === tipoErro && !encontrarErro(tipoErro) ? (original.ultimoEstadoRFID || '') : '',
                 obs: document.getElementById('obs').value.trim()
             };
 
@@ -6360,7 +6402,7 @@
 
         function limparFormulario() {
             document.getElementById('kanbanForm').reset();
-            document.getElementById('data').valueAsDate = new Date();
+            document.getElementById('data').value = formatarDataParaInput(new Date()); // local; valueAsDate usa UTC (v4.38.1)
             
             // Limpar campos preenchidos automaticamente
             document.getElementById('servico').value = '';
@@ -7257,6 +7299,28 @@
             backupPastaPronto = backupPasta.iniciar().catch(err => console.warn('Backup na pasta:', err));
         }
 
+        /**
+         * Data de uma célula do Excel → 'AAAA-MM-DD', ou '' se não for uma data.
+         * Aceita o número de série do Excel, AAAA-MM-DD (com ou sem hora) e DD/MM/AAAA.
+         * @param {*} valor
+         * @param {boolean} [base1904] - o ficheiro conta os dias desde 1904 (Excel antigo de Mac)
+         */
+        function lerDataExcel(valor, base1904 = false) {
+            if (typeof valor === 'number') {
+                const dias = Math.floor(valor) + (base1904 ? 1462 : 0);
+                if (!(dias >= 1 && dias <= 2958465)) return '';
+                return new Date(Date.UTC(1899, 11, 30) + dias * 86400000).toISOString().slice(0, 10);
+            }
+            const texto = String(valor ?? '').trim();
+            const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(texto);
+            const pt = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?: .*)?$/.exec(texto);
+            if (!iso && !pt) return '';
+            const [ano, mes, dia] = (iso ? [iso[1], iso[2], iso[3]] : [pt[3], pt[2], pt[1]]).map(Number);
+            const d = new Date(Date.UTC(ano, mes - 1, dia));
+            if (d.getUTCFullYear() !== ano || d.getUTCMonth() !== mes - 1 || d.getUTCDate() !== dia) return ''; // ex.: 31/02
+            return d.toISOString().slice(0, 10);
+        }
+
         // Descarta entradas que não são sequer um registo plausível (fragmento
         // de escrita interrompida por quota, JSON parcialmente corrompido, etc.)
         // e normaliza a quantidade de kanbans. Todos os caminhos de entrada
@@ -7265,8 +7329,15 @@
         // Segurança (v4.36.1): qtdKanbans tem de ser um inteiro ≥ 1, como no
         // import de Excel (lerQtdKanbans). Um backup com texto/HTML neste campo
         // entrava sem escape no Histórico e nos totais (as somas juntavam texto).
+        // Números nos campos de texto (Excel editado à mão) passam a texto e as
+        // datas do Excel a AAAA-MM-DD: a pesquisa do Histórico rebentava e os
+        // filtros por data não os encontravam (v4.38.1)
         function filtrarRegistosUtilizaveis(lista) {
+            const camposTexto = ['uuid', 'utilizadorUUID', 'utilizadorNome', 'utilizadorEmail', 'servicoId', 'servico', 'local',
+                'artigo', 'artigoDescricao', 'idTag', 'armazem', 'origem', 'tipoErro', 'ultimoEstadoRFID', 'obs'];
             return lista.filter(r => r && typeof r === 'object' && (r.uuid || r.data)).map(r => {
+                camposTexto.forEach(c => { if (typeof r[c] === 'number') r[c] = String(r[c]); });
+                if (typeof r.data === 'number') r.data = lerDataExcel(r.data);
                 if (typeof r.qtdKanbans !== 'number' || !Number.isInteger(r.qtdKanbans) || r.qtdKanbans < 1) {
                     r.qtdKanbans = lerQtdKanbans(r.qtdKanbans) ?? 1;
                 }
@@ -9166,6 +9237,23 @@
         // Variável global para controlar modo de edição
         let registoEmEdicao = null;
 
+        /**
+         * Ao editar um registo antigo, acrescenta ao <select> o valor que ele
+         * tem e que já não está nas referências (v4.38.1). Sai em cancelarEdicao().
+         */
+        function garantirOpcaoInativa(selectId, valor, nome, email = '') {
+            const select = document.getElementById(selectId);
+            select.querySelectorAll('option[data-inativo]').forEach(o => o.remove());
+            if (!valor || [...select.options].some(o => o.value === String(valor))) return;
+            const option = document.createElement('option');
+            option.value = valor;
+            option.textContent = `${nome || valor} (inativo)`;
+            option.dataset.inativo = '1';
+            option.dataset.nome = nome || '';
+            option.dataset.email = email || '';
+            select.appendChild(option);
+        }
+
         function editarRegisto(uuid) {
             const registo = registos.find(r => r.uuid === uuid);
             if (!registo) {
@@ -9186,6 +9274,9 @@
                 // Preencher formulário com dados do registo (após mudar de tab)
                 setTimeout(() => {
                     document.getElementById('data').value = registo.data;
+                    garantirOpcaoInativa('utilizadorUUID', registo.utilizadorUUID, registo.utilizadorNome, registo.utilizadorEmail);
+                    garantirOpcaoInativa('origem', registo.origem, registo.origem);
+                    garantirOpcaoInativa('tipoErro', registo.tipoErro, registo.tipoErro);
                     document.getElementById('utilizadorUUID').value = registo.utilizadorUUID;
                     document.getElementById('servicoId').value = registo.servicoId;
                     document.getElementById('servico').value = registo.servico;
@@ -9227,6 +9318,7 @@
          */
         function cancelarEdicao(silencioso = false) {
             registoEmEdicao = null;
+            document.querySelectorAll('#kanbanForm option[data-inativo]').forEach(o => o.remove());
             limparFormulario();
             const btnSubmit = document.querySelector('#kanbanForm button[type="submit"]');
             btnSubmit.innerHTML = '➕ Adicionar Registo';
@@ -10408,7 +10500,7 @@
                 }
                 
                 // Salvar PDF
-                const timestamp = new Date().toISOString().split('T')[0].replace(/-/g, '');
+                const timestamp = formatarDataParaInput(new Date()).replace(/-/g, '');
                 const tipoCapital = tipo.charAt(0).toUpperCase() + tipo.slice(1);
                 const filename = `Resumo_Executivo_${tipoCapital}_${timestamp}.pdf`;
                 
