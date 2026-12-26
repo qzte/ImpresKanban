@@ -143,3 +143,69 @@ describe('Backup na pasta partilhada', () => {
         }
     });
 });
+
+// v4.38.3: limpar os dados com a pasta ligada (o mesmo na v5: e2e/v5-auditoria.e2e.js)
+describe('Limpar os dados não estraga o backup da pasta', () => {
+    const naPasta = async page => (await lerBackup(page))?.registos.length;
+    const acrescentar = (page, reg) => page.evaluate(async reg => { registos.push(reg); await salvarDados(); }, reg);
+    // A gravação automática espera 4 s; não há sinal que se possa esperar em vez do tempo
+    const passarAPausa = page => page.evaluate(() => new Promise(ok => setTimeout(ok, PASTA_PAUSA_MS + 1000)));
+
+    const caso = (nome, fn) => test(nome, async () => {
+        const { context, page, erros } = await abrirApp(browser, url, {
+            storage: { ...REFERENCIAS, kanban_registos: [criarRegisto(1), criarRegisto(2)] },
+        });
+        try {
+            page.on('dialog', d => d.accept());
+            await pastaFalsa(page);
+            await page.evaluate(() => document.getElementById('btnBackupPasta').click());
+            await page.waitForFunction(n => !!window.__PASTA.raiz[n] && !backupPasta.estado().aGravar, FICHEIRO);
+            assert.equal(await naPasta(page), 2);
+            await fn(page, context);
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+
+    caso('com uma gravação pendente', async page => {
+        // A página recarrega 2 s depois de limpar, e a pasta falsa perdia-se antes de a gravação pendente correr
+        await page.evaluate(() => {
+            const original = window.setTimeout;
+            window.setTimeout = (f, ms, ...a) => /location\.reload/.test(String(f)) ? 0 : original(f, ms, ...a);
+        });
+        await acrescentar(page, criarRegisto(3));
+        await page.evaluate(() => limparTodosDados());
+        await passarAPausa(page);
+        assert.equal(await naPasta(page), 2);
+        assert.deepEqual(await page.evaluate(() => [localStorage.getItem(PASTA_CHAVE_BASE), localStorage.getItem(PASTA_CHAVE_PENDENTE)]), [null, null],
+            'depois de recarregar também não grava por cima');
+    });
+
+    caso('limpos noutra aba: esta avisa, em vez de gravar por cima', async (page, context) => {
+        const outra = await context.newPage();
+        outra.on('dialog', d => d.accept());
+        await outra.goto(url);
+        await outra.waitForFunction(() => window.__appPronta === true);
+        await outra.evaluate(() => limparTodosDados());
+        await page.waitForFunction(() => registos.length === 0);
+        await acrescentar(page, criarRegisto(9));
+        await passarAPausa(page);
+        assert.equal(await naPasta(page), 2);
+        assert.equal(await avisoVisivel(page), true);
+    });
+
+    caso('um backup vazio só substitui um com registos depois de uma cópia', async page => {
+        // Primeira cópia feita agora: as versões da própria página só voltam a ser copiadas daqui a uma hora
+        await page.evaluate(async n => {
+            window.__PASTA.raiz[n] = JSON.stringify({ updatedAt: '2026-01-01T00:00:00.000Z', registos: [{}] });
+            await backupPasta.gravarAgora();
+            registos = [];
+            await salvarDados();
+            await backupPasta.gravarAgora();
+        }, FICHEIRO);
+        assert.equal(await naPasta(page), 0);
+        const copias = await page.evaluate(() => Object.values(window.__PASTA.copias).map(t => JSON.parse(t).registos.length));
+        assert.ok(copias.includes(2), `cópias: ${copias}`);
+    });
+});

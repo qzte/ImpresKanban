@@ -11,8 +11,8 @@
          recusado. Nos elementos usa-se data-estilo (v5.5.0). -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'none';
-        script-src 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-JlO8mNM9+fAJiV4VPIMkg6ZIKH336Iii+bdIcQGYIzA=' 'sha256-m5HjswElWkiTaTlJRHwp8qTO2H/BybMbSuPKHqEt9rM=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
-        style-src 'sha256-rX5eAJMt1M4ynetaQyIWXLxJ5G9UJGBp22o/2FCbS6k=';
+        script-src 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-uuHtJCala1IYf4sgOEf29gzUyRBMTTiX9UEAXuWYgyA=' 'sha256-9eIiR19DJoH8elxqHPi4C0qck7CNaHYGNePfCAx0oZk=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'sha256-R7Yejkl/PnZM846TfHfmwfeyFuXdbfaddREnR5+aWIY=';
         font-src data:;
         img-src 'self' data:;
         connect-src 'none';
@@ -23,7 +23,7 @@
         manifest-src 'self';
     ">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Análise KPI - Manutenção Kanban v5.6.0</title>
+    <title>Análise KPI - Manutenção Kanban v5.6.1</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -88,8 +88,13 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v5.6.0
+           KANBAN KPI ANALYZER v5.6.1
            Healthcare Professional Interface
+           
+           VERSÃO 5.6.1 - Auditoria de segurança (26 Dez 2026)
+           ------------------------------------------------
+           Limpar os dados deixa de poder esvaziar o backup da pasta; ficheiros
+              importados com valores estragados deixam de afetar a app
            
            VERSÃO 5.6.0 - Folha de registo (26 Dez 2026)
            ------------------------------------------------
@@ -1700,7 +1705,7 @@
         // ==========================================
         // VERSÃO DA APLICAÇÃO (ATUALIZAR APENAS AQUI!)
         // ==========================================
-        const APP_VERSION = '5.6.0';
+        const APP_VERSION = '5.6.1';
         
         // Atualizar título da página
         document.title = `Análise KPI - Manutenção Kanban v${APP_VERSION}`;
@@ -1874,7 +1879,7 @@
             </div>
             <div class="cabecalho-estado">
                 <span id="cabecalhoBackup"></span>
-                <span id="appVersionDisplay" class="version">v5.6.0</span>
+                <span id="appVersionDisplay" class="version">v5.6.1</span>
             </div>
         </div>
     </header>
@@ -2042,7 +2047,7 @@
 
                     <div class="form-group">
                         <label for="qtdKanbans">Quantidade de Kanbans <span class="required">*</span></label>
-                        <input type="number" id="qtdKanbans" min="1" value="1" required placeholder="Número de kanbans emitidos">
+                        <input type="number" id="qtdKanbans" min="1" max="9007199254740991" value="1" required placeholder="Número de kanbans emitidos">
                     </div>
                 </div>
 
@@ -3721,7 +3726,7 @@
                 else if (!ref && (folhaModo === 'artigos' || tServicos.length > 0)) erros.push(['.folha-codigo', `${codigo} não existe nas referências`]);
                 else if (folhaModo === 'artigos' && !ref.local) erros.push(['.folha-codigo', `${codigo} não tem armazém nas referências`]);
                 if (!tag && isTipoErroIdTagIlegivel(document.getElementById('folhaTipoErro').value, 'folhaTipoErro')) erros.push(['.folha-tag', 'Falta o ID Tag']);
-                if (qtd === null) erros.push(['.folha-qtd', 'Kanbans tem de ser um número inteiro, 1 ou mais']);
+                if (!Number.isSafeInteger(qtd)) erros.push(['.folha-qtd', 'Kanbans tem de ser um número inteiro, 1 ou mais']);
             }
             return { linha, codigo, tag, obs, qtd, usada, ref, erros };
         }
@@ -4009,7 +4014,10 @@
             await migrarParaIndexedDB();
             await carregarDados();
             await carregarReferencias();
-            if (canalRegistos) canalRegistos.onmessage = atualizarDeOutraAba;
+            if (canalRegistos) canalRegistos.onmessage = async e => {
+                if (e.data === 'limpo') await backupPasta.largar(); // esta aba também deixa de partir do backup da pasta (v5.6.1)
+                atualizarDeOutraAba();
+            };
             atualizarDeOutraAba(); // o que outra aba gravou durante o arranque
             await mostrarDadosDanificados();
 
@@ -4211,6 +4219,7 @@
             if (!confirm('⚠️ ATENÇÃO!\n\nDeseja realmente LIMPAR TODOS OS DADOS?\n\nEsta ação é IRREVERSÍVEL!\n\nRecomendamos fazer um backup antes de continuar.')) return;
             if (!confirm('CONFIRMAÇÃO FINAL\n\nTem certeza absoluta?\n\nTodos os dados serão permanentemente apagados!')) return;
             try {
+                await backupPasta.largar();   // antes de esvaziar: a gravação pendente gravava uma lista vazia (v5.6.1)
                 registos = []; tArtigo = []; tServicos = []; tUtilizadores = []; tErros = [];
                 // Só os dados desta app: a origem é partilhada com a versão publicada (v5.1.1)
                 if (usaIndexedDB()) await comBD('readwrite', s => s.clear());
@@ -4322,7 +4331,7 @@
                     if (!confirm(msg)) return;
 
                     const base1904 = !!workbook.Workbook?.WBProps?.date1904;
-                    const dadosImportados = normalizarRegistos(dadosExcel.map(r => {
+                    const dadosImportados = recusarDatasFuturas(normalizarRegistos(dadosExcel.map(r => {
                         const texto = campo => String(r[campo] ?? '').trim();
                         // Só um instante válido: um inválido rebentava a ordenação
                         const instante = v => typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : new Date().toISOString();
@@ -4353,7 +4362,7 @@
                             timestamp: instante(r.Timestamp),
                             dataModificacao: instante(r['Data Modificação'])
                         };
-                    }));
+                    })));
                     const semData = dadosImportados.filter(r => !r.data).length;
 
                     // Uma linha com UUID é repetida se esse UUID já existe: comparar campos
@@ -4472,9 +4481,9 @@
                     mostrarAlerta('❌ Ficheiro JSON inválido: não tem uma lista de registos.', 'warning');
                     return;
                 }
-                const novos = normalizarRegistos(backup.registos);
+                const novos = recusarDatasFuturas(normalizarRegistos(backup.registos));
                 // Tabelas em falta ou estragadas são ignoradas: ficam as atuais
-                const tabela = nome => Array.isArray(backup[nome]) ? backup[nome].filter(i => i && typeof i === 'object') : null;
+                const tabela = nome => Array.isArray(backup[nome]) ? normalizarReferencia(backup[nome]) : null;
                 const dataBackup = backup.dataBackup ? new Date(backup.dataBackup).toLocaleString('pt-PT') : 'desconhecida';
 
                 if (!confirm(
@@ -4864,6 +4873,13 @@
         // Garantir funções de referência no escopo global
         window.carregarReferencia = carregarReferencia;
 
+        // Os campos são texto, número ou booleano. Um objeto ({"toString":1}) não se
+        // converte em texto e impedia a app de abrir (v5.6.1)
+        function normalizarReferencia(lista) {
+            return lista.filter(i => i && typeof i === 'object' && !Array.isArray(i)).map(i =>
+                Object.fromEntries(Object.entries(i).map(([campo, v]) => [campo, v && typeof v === 'object' ? '' : v])));
+        }
+
         async function carregarReferencias() {
             try {
                 const artigos = await armazemLer(STORAGE_REF_ARTIGO);
@@ -4874,7 +4890,7 @@
                 
                 // Uma tabela estragada não impede as outras de abrir (v5.5.0)
                 const lerTabela = texto => {
-                    try { const t = JSON.parse(texto); return Array.isArray(t) ? t : []; } catch (e) { console.warn('Tabela de referência ilegível:', e); return []; }
+                    try { const t = JSON.parse(texto); return Array.isArray(t) ? normalizarReferencia(t) : []; } catch (e) { console.warn('Tabela de referência ilegível:', e); return []; }
                 };
                 if (artigos) tArtigo = lerTabela(artigos);
                 if (servicos) tServicos = lerTabela(servicos);
@@ -6640,7 +6656,9 @@
               if (estado !== 'ok') throw new Error('sem acesso à pasta');
               let copia = null;
               const actual = await this.lerActual();
-              if (deveCopiar(actual, propria, ultimaCopiaEm, agora)) {
+              // Um backup vazio nunca substitui um com registos sem ficar uma cópia (v5.6.1)
+              const esvazia = actual.count > 0 && !resumoDoBackup(texto).count;
+              if (esvazia || deveCopiar(actual, propria, ultimaCopiaEm, agora)) {
                 const dir = await handle.getDirectoryHandle(PASTA_COPIAS, { create: true });
                 copia = nomeDaCopia(actual.data);
                 await escreverFicheiro(dir, copia, actual.texto);
@@ -6679,7 +6697,7 @@
           let base = pastaLS.ler(PASTA_CHAVE_BASE) || null;     // `updatedAt` da versão de onde estes dados partiram
           let propria = null;                                      // `updatedAt` da última versão gravada por esta página
           let pendente = pastaLS.ler(PASTA_CHAVE_PENDENTE) === '1';
-          let versao = 0, timer = null, ocupado = false;
+          let versao = 0, timer = null, ocupado = false, emCurso = null;
           const ouvintes = new Set();
           const estado = () => ({ ...pasta.info(), auto, aGravar, gravadoEm, erro, mudou, pendente });
           const emitir = () => { for (const f of ouvintes) { try { f(estado()); } catch (e) { /* ignora */ } } };
@@ -6697,8 +6715,11 @@
           }
 
           /** Grava na pasta. `perguntar`: a gravação manual pergunta num conflito; a automática pára e avisa. */
-          async function gravar({ perguntar }) {
-            if (ocupado || pasta.info().estado !== 'ok') return false;
+          function gravar(opc) {
+            if (ocupado || pasta.info().estado !== 'ok') return Promise.resolve(false);
+            return emCurso = gravarNaPasta(opc);
+          }
+          async function gravarNaPasta({ perguntar }) {
             ocupado = true; aGravar = true; emitir();
             const versaoAntes = versao;
             let reagendar = false;
@@ -6808,6 +6829,15 @@
                 // esquecida, e ficavam à vista (ou contavam) até à primeira gravação na pasta seguinte.
                 clearTimeout(timer);
                 return pasta.esquecer().then(() => { mudou = null; erro = ''; gravadoEm = null; propria = null; emitir(); });
+            },
+            /**
+             * Os dados vão ser limpos: deixa acabar a gravação em curso, cancela a que está marcada e esquece a
+             * versão de partida. O backup da pasta fica como está; a gravação seguinte avisa em vez de o substituir.
+             */
+            async largar() {
+                await emCurso;
+                clearTimeout(timer);
+                propria = null; lembrarBase(null); marcarPendente(false); emitir();
             },
             /** A pasta tem a versão destes dados (ou vai ter, na gravação automática que já está marcada)? */
             emDia() { return pasta.info().estado === 'ok' && auto && !mudou && !erro && !!base; },
@@ -6919,7 +6949,8 @@
             'artigoDescricao', 'idTag', 'armazem', 'origem', 'tipoErro', 'ultimoEstadoRFID', 'obs'];
         function normalizarRegistos(lista) {
             return lista.filter(r => r && typeof r === 'object' && (r.uuid || r.data)).map(r => {
-                r.qtdKanbans = lerQtdKanbans(r.qtdKanbans) ?? 1;
+                const qtd = lerQtdKanbans(r.qtdKanbans);
+                r.qtdKanbans = Number.isSafeInteger(qtd) ? qtd : 1; // 400 algarismos davam Infinity (v5.6.1)
                 CAMPOS_REGISTO.forEach(campo => {
                     if (r[campo] === undefined || r[campo] === null) r[campo] = '';
                     else if (typeof r[campo] !== 'string') r[campo] = String(r[campo]);
@@ -6930,6 +6961,19 @@
                 r.dataModificacao = String(r.dataModificacao || r.timestamp || new Date().toISOString());
                 return r;
             });
+        }
+
+        /**
+         * Só para o que se importa: uma data de modificação no futuro ganhava sempre ao «Juntar». Vale a de
+         * criação ou, se também não servir, a mais antiga. Até um dia é só um relógio adiantado (v5.6.1)
+         */
+        function recusarDatasFuturas(lista) {
+            const limite = Date.now() + 24 * 60 * 60 * 1000;
+            const serve = d => Date.parse(d) <= limite;
+            lista.forEach(r => {
+                if (!serve(r.dataModificacao)) r.dataModificacao = serve(r.timestamp) ? r.timestamp : new Date(0).toISOString();
+            });
+            return lista;
         }
 
         // Enquanto os dados guardados não forem lidos, salvarDados() recusa
@@ -7405,8 +7449,8 @@
             setInnerHTML('opAtividadeDiaSemana', htmlDiasSemana);
             
             // Atividade por Dia — v4.9.3: colunas duplas Registos + Kanbans
-            const porDia   = {};
-            const kbPorDia = {};
+            const porDia   = Object.create(null);
+            const kbPorDia = Object.create(null);
             registosFiltrados.forEach(r => {
                 const data = r.data;
                 if (!porDia[data])   porDia[data]   = 0;
@@ -7499,8 +7543,8 @@
             }
 
             // Atividade por Mês — v4.9.3: colunas duplas Registos + Kanbans
-            const porMes   = {};
-            const kbPorMes = {};
+            const porMes   = Object.create(null);
+            const kbPorMes = Object.create(null);
             registosFiltrados.forEach(r => {
                 if (r.data) {
                     const mesKey = r.data.substring(0, 7);
@@ -7600,7 +7644,7 @@
                             </div>
                             <div data-estilo="display:flex;flex-direction:column;align-items:center;padding-top:0.25rem;border-top:2px solid ${borderTop};width:100%;gap:0.05rem;">
                                 <div data-estilo="font-size:${fontSizeMesNm};font-weight:800;color:${count>0?'#17302B':'#4E605B'};line-height:1;">${nomesMeses[mesIdx]}</div>
-                                <div data-estilo="font-size:${fontSizeAno};font-weight:600;color:#4E605B;">${ano}</div>
+                                <div data-estilo="font-size:${fontSizeAno};font-weight:600;color:#4E605B;">${escapeHTML(ano)}</div>
                             </div>
                         </div>
                     `;
@@ -7858,7 +7902,7 @@
             if (elDiversidade) elDiversidade.textContent = diversidade + '%';
             
             // Top 10 Serviços
-            const servicosMap = {};
+            const servicosMap = Object.create(null);
             registosFiltrados.forEach(r => {
                 const key = r.servico;
                 if (!servicosMap[key]) servicosMap[key] = { count: 0, kanbans: 0 };
@@ -7889,7 +7933,7 @@
             setInnerHTML('gestaoTopServicos', htmlServicos);
             
             // Distribuição por Origem
-            const origemMap = {};
+            const origemMap = Object.create(null);
             registosFiltrados.forEach(r => {
                 const key = r.origem;
                 if (!origemMap[key]) origemMap[key] = { count: 0, kanbans: 0 };
@@ -7959,7 +8003,7 @@
             debugLog('📊 Processando Top 10 Artigos...');
             debugLog('   registosFiltrados.length:', registosFiltrados.length);
             
-            const artigosMap = {};
+            const artigosMap = Object.create(null);
             registosFiltrados.forEach(r => {
                 const key = r.artigoDescricao;
                 if (!artigosMap[key]) artigosMap[key] = { count: 0, kanbans: 0 };
@@ -8304,7 +8348,7 @@
             setInnerHTML('qualAnaliseTags', htmlTags);
             
             // Análise de Tipos de Erro
-            const errosMap = {};
+            const errosMap = Object.create(null);
             
             registosFiltrados.forEach(r => {
                 if (r.tipoErro && r.tipoErro.trim()) {
@@ -8436,7 +8480,7 @@
                 if (!kbPerdidoPorTipo.has(r.tipoErro)) kbPerdidoPorTipo.set(r.tipoErro, isRegistoErroKBPerdido(r));
                 return kbPerdidoPorTipo.get(r.tipoErro);
             });
-            const estadosRFIDMap = {};
+            const estadosRFIDMap = Object.create(null);
 
             registosKBPerdido.forEach(r => {
                 const estadoOriginal = (r.ultimoEstadoRFID || '').toString().trim();
@@ -10038,12 +10082,16 @@
 
 
         /* =====================================================
-         * KANBAN KPI ANALYZER v5.6.0
+         * KANBAN KPI ANALYZER v5.6.1
          * =====================================================
          * 
          * Data: 26 de Dezembro de 2026
          * 🎨 Design: Medical Brutalist - Profissional e Distinto
          * 🔒 Segurança: XSS Protection com escapeHTML()
+         * 
+         * CHANGELOG v5.6.1 (Auditoria de segurança):
+         * - 🛡️ backupPasta.largar(): limpar os dados não mexe no backup da pasta
+         * - 🔒 normalizarReferencia(), recusarDatasFuturas(): o que se importa
          * 
          * CHANGELOG v5.6.0 (Folha de registo):
          * - ✨ gravarFolha(): uma folha substitui o registo individual e os

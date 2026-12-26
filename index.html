@@ -30,8 +30,8 @@
            cabeçalho, só o próprio HTML. Testado em e2e/csp.e2e.js. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
-        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-r6dSeM/KimJk8zIc6adkN/pq40XlOm3F0ybMLFTwjQQ=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
-        style-src 'self' 'sha256-d8GVM+ZCwlYVuLK3igekfmnrGkmq5chSy+WIWBvVW/k=' https://fonts.googleapis.com;
+        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-E+6wrKVBxJFsvlbxDpgqC8CoKrtLb5apnFPQtfk+a5s=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'self' 'sha256-8iwDLqsBMYSD+X1FS8sbxrQmUOBb+BBEMp2CNi1GeFk=' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
         connect-src 'self';
@@ -111,7 +111,7 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v4.38.2 - MEDICAL BRUTALIST DESIGN
+           KANBAN KPI ANALYZER v4.38.3 - MEDICAL BRUTALIST DESIGN
            Healthcare Professional Interface
 
            Histórico de versões: versao.md (o changelog que estava aqui
@@ -4407,7 +4407,10 @@
 
             // Painel e-ink (v4.24.0): com os registos já carregados, retoma a pasta lembrada e grava o resumo
             universoKanbans = await storageGetJSON(STORAGE_UNIVERSO, {}, v => v && typeof v === 'object' && !Array.isArray(v));
-            if (canalRegistos) canalRegistos.onmessage = atualizarDeOutraAba;
+            if (canalRegistos) canalRegistos.onmessage = async e => {
+                if (e.data === 'limpo') await backupPasta.largar(); // esta aba também deixa de partir do backup da pasta (v4.38.3)
+                atualizarDeOutraAba();
+            };
             atualizarDeOutraAba(); // o que outra aba gravou durante o arranque
             await mostrarDadosDanificados();
             ligarUniversoPainel();
@@ -4607,6 +4610,7 @@
             if (!confirm('⚠️ ATENÇÃO!\n\nDeseja realmente LIMPAR TODOS OS DADOS?\n\nEsta ação é IRREVERSÍVEL!\n\nRecomendamos fazer um backup antes de continuar.')) return;
             if (!confirm('CONFIRMAÇÃO FINAL\n\nTem certeza absoluta?\n\nTodos os dados serão permanentemente apagados!')) return;
             try {
+                await backupPasta.largar();   // antes de esvaziar: a gravação pendente gravava uma lista vazia (v4.38.3)
                 registos = []; tArtigo = []; tServicos = []; tUtilizadores = []; tErros = [];
                 // Remover apenas as chaves desta aplicação. localStorage.clear()
                 // apagava também dados de outras páginas alojadas na mesma
@@ -7085,7 +7089,9 @@
               if (estado !== 'ok') throw new Error('sem acesso à pasta');
               let copia = null;
               const actual = await this.lerActual();
-              if (deveCopiar(actual, propria, ultimaCopiaEm, agora)) {
+              // Um backup vazio nunca substitui um com registos sem ficar uma cópia (v4.38.3)
+              const esvazia = actual.count > 0 && !resumoDoBackup(texto).count;
+              if (esvazia || deveCopiar(actual, propria, ultimaCopiaEm, agora)) {
                 const dir = await handle.getDirectoryHandle(PASTA_COPIAS, { create: true });
                 copia = nomeDaCopia(actual.data);
                 await escreverFicheiro(dir, copia, actual.texto);
@@ -7124,7 +7130,7 @@
           let base = pastaLS.ler(PASTA_CHAVE_BASE) || null;     // `updatedAt` da versão de onde estes dados partiram
           let propria = null;                                      // `updatedAt` da última versão gravada por esta página
           let pendente = pastaLS.ler(PASTA_CHAVE_PENDENTE) === '1';
-          let versao = 0, timer = null, ocupado = false;
+          let versao = 0, timer = null, ocupado = false, emCurso = null;
           const ouvintes = new Set();
           const estado = () => ({ ...pasta.info(), auto, aGravar, gravadoEm, erro, mudou, pendente });
           const emitir = () => { for (const f of ouvintes) { try { f(estado()); } catch (e) { /* ignora */ } } };
@@ -7142,8 +7148,11 @@
           }
 
           /** Grava na pasta. `perguntar`: a gravação manual pergunta num conflito; a automática pára e avisa. */
-          async function gravar({ perguntar }) {
-            if (ocupado || pasta.info().estado !== 'ok') return false;
+          function gravar(opc) {
+            if (ocupado || pasta.info().estado !== 'ok') return Promise.resolve(false);
+            return emCurso = gravarNaPasta(opc);
+          }
+          async function gravarNaPasta({ perguntar }) {
             ocupado = true; aGravar = true; emitir();
             const versaoAntes = versao;
             let reagendar = false;
@@ -7253,6 +7262,15 @@
                 // esquecida, e ficavam à vista (ou contavam) até à primeira gravação na pasta seguinte.
                 clearTimeout(timer);
                 return pasta.esquecer().then(() => { mudou = null; erro = ''; gravadoEm = null; propria = null; emitir(); });
+            },
+            /**
+             * Os dados vão ser limpos: deixa acabar a gravação em curso, cancela a que está marcada e esquece a
+             * versão de partida. O backup da pasta fica como está; a gravação seguinte avisa em vez de o substituir.
+             */
+            async largar() {
+                await emCurso;
+                clearTimeout(timer);
+                propria = null; lembrarBase(null); marcarPendente(false); emitir();
             },
             /** A pasta tem a versão destes dados (ou vai ter, na gravação automática que já está marcada)? */
             emDia() { return pasta.info().estado === 'ok' && auto && !mudou && !erro && !!base; },
