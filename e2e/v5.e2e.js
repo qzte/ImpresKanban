@@ -79,7 +79,7 @@ describe('v5: um backup manipulado não corre código', () => {
                     }
                     mudarTabPrincipal('operacoes'); mudarOpTab('historico'); await pausa();
                     await clicar('#histDataTable button[aria-label^="Editar"]');
-                    mudarOpTab('batch'); adicionarLinhaArtigo(); adicionarLinhaServico(); await pausa();
+                    mudarOpTab('folha'); await pausa(); mudarModoFolha('servicos'); await pausa();
                     mudarTabPrincipal('relatorios'); mudarTabPrincipal('gestao'); await pausa();
                 });
                 await page.waitForTimeout(200);
@@ -97,6 +97,7 @@ describe('v5: um backup manipulado não corre código', () => {
         try {
             assert.deepEqual(await page.evaluate(() => registos.map(r => r.qtdKanbans)), [1, 4, 2]);
             await page.click('#mainTabDashboards');
+            await page.click('#dashTabOperacional');
             assert.equal(await page.textContent('#opKanbansHoje'), '7');
             assert.deepEqual(erros, []);
         } finally {
@@ -108,14 +109,14 @@ describe('v5: um backup manipulado não corre código', () => {
         const { context, page, erros } = await abrirApp(browser, url, { storage: semente([criarRegisto(1, HOJE)]) });
         try {
             await page.click('#mainTabDashboards');
+            await page.click('#dashTabOperacional');
             for (const [sel, titulo] of [['#opAtividadeDia', 'Registos — 23/09/2026'], ['#opAtividadeMes', /Registos — Set\S* 2026/]]) {
                 await page.locator(`${sel} .grafico-clickable`).first().click();
                 assert.match(await page.textContent('#modalDetalheTitle'), new RegExp(titulo));
                 assert.equal(await page.locator('#modalDetalheTabela tr').count(), 1);
                 await page.keyboard.press('Escape');
             }
-            await page.click('#mainTabOperacoes');
-            await page.click('#opTabHistorico');
+            await page.click('#mainTabHistorico');
             await page.locator('#histDataTable button[aria-label^="Editar"]').click();
             await page.waitForFunction(() => document.getElementById('servicoId').value === '101');
             assert.deepEqual(erros, []);
@@ -235,15 +236,15 @@ describe('v5: dados em IndexedDB', () => {
                     return original.call(this, v, k);
                 };
             });
-            await page.selectOption('#utilizadorUUID', 'user-1');
-            await page.fill('#servicoId', '202');
-            await page.fill('#artigo', '0000067890');
-            await page.selectOption('#origem', 'Armazém');
-            await page.selectOption('#tipoErro', '1');
-            await page.click('#kanbanForm button[type="submit"]');
+            await page.selectOption('#folhaUtilizador', 'user-1');
+            await page.fill('#folhaServico', '202');
+            await page.locator('.folha-codigo').first().fill('0000067890');
+            await page.selectOption('#folhaOrigem', 'Armazém');
+            await page.selectOption('#folhaTipoErro', '1');
+            await page.click('#folhaGravar');
             await alerta(page, 'NÃO');
             assert.equal(await page.evaluate(() => registos.length), 1);
-            assert.equal(await page.inputValue('#artigo'), '0000067890', 'o formulário fica preenchido');
+            assert.equal(await page.locator('.folha-codigo').first().inputValue(), '0000067890', 'a linha fica na folha');
         } finally {
             await context.close();
         }
@@ -394,7 +395,7 @@ describe('v5: Content-Security-Policy (v5.4.0)', () => {
                 mudarTabPrincipal('dashboards');
                 for (const d of ['gestao', 'qualidade', 'perdas', 'operacional']) mudarDashboard(d);
                 mudarTabPrincipal('operacoes'); mudarOpTab('historico');
-                adicionarLinhaArtigo(); adicionarLinhaServico();
+                mudarModoFolha('servicos'); mudarModoFolha('artigos');
             });
             const falhas = await page.evaluate(() => {
                 const falhas = [];
@@ -424,6 +425,7 @@ describe('v5: Content-Security-Policy (v5.4.0)', () => {
         const titulo = () => page.textContent('#modalDetalheTitle');
         try {
             await page.click('#mainTabDashboards');
+            await page.click('#dashTabOperacional');
             for (const [sel, t] of [['#opAtividadeHora', /^(Atividade|Kanbans) às \d+h$/], ['#opAtividadeDiaSemana', /^Registos — Quarta/], ['#opAtividadeDia', /^Registos — 23\/09\/2026$/]]) {
                 const barra = sel === '#opAtividadeHora' ? page.locator(`${sel} [title^="10h: 1"]`).first()
                     : sel === '#opAtividadeDiaSemana' ? page.locator(`${sel} [title^="Quarta"]`).first() : page.locator(`${sel} .grafico-clickable`).first();

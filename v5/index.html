@@ -11,8 +11,8 @@
          recusado. Nos elementos usa-se data-estilo (v5.5.0). -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'none';
-        script-src 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-fs6/RXFff768mCkFdi9yioRoafUP6HLCalaSOi3aElc=' 'sha256-vH0whONitXN2F7w6jXNOTuyyO2jO1gRCmoNqIC5npeY=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
-        style-src 'sha256-PjrF3+JIq0G+7sRuePUjsu0FOnIlUpejGd+oiqelfhU=';
+        script-src 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-JlO8mNM9+fAJiV4VPIMkg6ZIKH336Iii+bdIcQGYIzA=' 'sha256-m5HjswElWkiTaTlJRHwp8qTO2H/BybMbSuPKHqEt9rM=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'sha256-rX5eAJMt1M4ynetaQyIWXLxJ5G9UJGBp22o/2FCbS6k=';
         font-src data:;
         img-src 'self' data:;
         connect-src 'none';
@@ -23,7 +23,7 @@
         manifest-src 'self';
     ">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Análise KPI - Manutenção Kanban v5.5.0</title>
+    <title>Análise KPI - Manutenção Kanban v5.6.0</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -88,8 +88,14 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v5.5.0
+           KANBAN KPI ANALYZER v5.6.0
            Healthcare Professional Interface
+           
+           VERSÃO 5.6.0 - Folha de registo (26 Dez 2026)
+           ------------------------------------------------
+           O formulário e o batch passam a uma só folha, com o que está por
+              gravar e o que se gravou hoje; cabeçalho numa faixa, Histórico
+              como secção, painel aberto nas perdas
            
            VERSÃO 5.5.0 - Paridade com a app publicada (26 Dez 2026)
            ------------------------------------------------
@@ -1379,7 +1385,7 @@
             --accent-primary: #1F5FA8; --accent-primary-light: #1F5FA8; --accent-primary-dark: #174A84;
             --accent-success: #0B6B4F; --accent-warning: #8A4B00; --accent-danger: #A8123E; --accent-error: #A8123E; --accent-info: #1F5FA8;
             --kanban: #F5C518; --tinta: #17302B;
-            --bg-page: #E4EAE7; --bg-card: #FFFFFF; --bg-secondary: #F2F5F3; --bg-hover: #E4EAE7; --bg-tertiary: #F2F5F3;
+            --bg-page: #FCFDFC; --bg-card: #FFFFFF; --bg-secondary: #F2F5F3; --bg-hover: #E4EAE7; --bg-tertiary: #F2F5F3;
             --border: #CBD5D0; --text-primary: #17302B; --text-secondary: #3C4F4A; --text-muted: #4E605B;
             --font-body: 'Atkinson KPI', 'Segoe UI', sans-serif; --font-display: 'Atkinson KPI', 'Segoe UI', sans-serif; --font-numeros: 'Sofia KPI', 'Arial Narrow', sans-serif;
             --radius-sm: 2px; --radius-md: 3px; --radius-lg: 3px; --radius-xl: 4px;
@@ -1388,20 +1394,21 @@
         body { font-size: 1rem; }
         h1, h2, h3, h4 { letter-spacing: 0; }
         button, input, select, textarea { font-family: var(--font-body) !important; }
-        header { background: var(--tinta); padding: 1.1rem 0 1rem; margin-bottom: 0; box-shadow: none; }
+        header { background: var(--tinta); padding: 0; margin-bottom: 0; box-shadow: none; }
         header::before { display: none; }
-        header .container { align-items: baseline; flex-direction: row; gap: 1.25rem; text-align: left; flex-wrap: wrap; }
-        header h1 { font-size: 1.5rem; margin: 0; text-shadow: none; }
-        header h1::before { content: ''; width: 1.5rem; height: 1.05rem; background: var(--kanban); border-radius: 2px; box-shadow: 4px 4px 0 -1px #8FA39C; }
-        header .subtitle { font-size: 1rem; text-shadow: none; color: #D5DFDB; }
-        header .version { position: static; margin-left: auto; background: none; border: 0; padding: 0; backdrop-filter: none; color: #D5DFDB; }
-        body > .container { padding-top: 0; }
-        [aria-label="Secções da aplicação"] { background: var(--tinta) !important; margin: 0 calc(50% - 50vw) 1.25rem !important; padding: 0 calc(50vw - 50%) !important; border: 0 !important; border-radius: 0 !important; gap: .25rem !important; }
-        .main-tab, .main-tab.tab-status-success, .main-tab.tab-status-warning, .main-tab.tab-status-danger { font-size: 1.0625rem; padding: .8rem 1.4rem .7rem; color: #E4EAE7; background: none; border: 0; border-radius: 3px 3px 0 0; }
-        .main-tab:hover { background: #2A4740; color: #fff; transform: none; }
-        .main-tab.active, .main-tab.active[class*="tab-status"] { background: var(--bg-page); color: var(--tinta); }
+        header .container { align-items: center; flex-direction: row; justify-content: flex-start; gap: 0 1.5rem; padding-top: 0; padding-bottom: 0; text-align: left; flex-wrap: wrap; }
+        header h1 { font-size: 1.125rem; margin: 0; padding: .75rem 0; text-shadow: none; }
+        header [role="tablist"] { display: flex; min-width: 0; overflow-x: auto; }
+        .cabecalho-estado { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0 1rem; padding: .5rem 0; font-size: .9375rem; color: #C9D6D1; }
+        header .version { position: static; background: none; border: 0; padding: 0; backdrop-filter: none; font-size: inherit; font-weight: 400; color: inherit; }
+        .main-tab, .main-tab.tab-status-success, .main-tab.tab-status-warning, .main-tab.tab-status-danger { font-size: 1rem; font-weight: 400; min-height: 56px; padding: 0 clamp(6px, 1.3vw, 16px); color: #C9D6D1; background: none; border: 0; border-radius: 0; box-shadow: none; white-space: nowrap; }
+        .main-tab:hover { background: #2A4740; color: #F4F8F6; transform: none; }
+        header [class*="tab-status"]::after { top: 12px !important; right: 2px !important; }
+        .main-tab.active, .main-tab.active[class*="tab-status"] { background: none; color: #F4F8F6; font-weight: 400; box-shadow: inset 0 -3px 0 var(--kanban); }
         [class*="tab-status"]::after { box-shadow: none !important; animation: none !important; top: 6px !important; right: 6px !important; }
+        body > .container { padding-bottom: 0; }
         .card { border: 0; border-radius: 3px; animation: none; padding: 1.75rem 2rem 2rem; }
+        .main-tab-content > .card:not(#referenciaCompacta), .op-tab-content > .card { padding: 0; background: none; }
         .card:hover { border-left-width: 0; box-shadow: none; } .card::before { display: none; }
         .card-header { border-bottom: 0; margin-bottom: .75rem; padding-bottom: 0; }
         .card-title { font-size: 1.75rem; font-weight: 700; }
@@ -1425,16 +1432,14 @@
         #dashOperacional > div, #dashGestao > div, #dashQualidade > div { border-left-width: 0 !important; }
         #dashGestao h4 > span, #dashQualidade h4 > span { display: none !important; }
         :focus-visible { outline: 3px solid #1F5FA8 !important; outline-offset: 2px; }
-        header :focus-visible, [aria-label="Secções da aplicação"] :focus-visible { outline-color: var(--kanban) !important; outline-offset: -4px; }
+        header :focus-visible { outline-color: var(--kanban) !important; outline-offset: -4px; }
         .btn[data-acao*="Periodo"][data-estilo], #btnGerarMensal, #btnGerarAnual { opacity: 1 !important; }
         #tabRelatorios [data-estilo*="linear-gradient"] { background: var(--tinta) !important; box-shadow: none !important; }
         #tabRelatorios p[data-estilo*="rgba(255,255,255"] { color: #E4EAE7 !important; }
         #tabRelatorios .btn:disabled { background: #3C4F4A !important; color: #E4EAE7 !important; }
         #tabRelatorios [data-estilo*="rgba(255,255,255,0.25)"], #tabRelatorios [data-estilo*="rgba(255,255,255,0.2)"], #tabRelatorios [data-estilo*="rgba(255,255,255,0.15)"] { background: #2A4740 !important; }
         /* Dashboard Perdas */
-        .perdas-periodo { display: flex; gap: 0; margin: 0 0 1.75rem; }
-        .perdas-periodo button { background: #fff; border: 1px solid #7C8D87; margin-right: -1px; padding: .5rem 1rem; font-size: 1rem; color: var(--tinta); cursor: pointer; min-height: 44px; }
-        .perdas-periodo button[aria-pressed="true"] { background: var(--kanban); font-weight: 700; }
+        .perdas-periodo { margin: 0 0 2rem; }
         body > .main-tab-content { max-width: 1400px; margin: 0 auto; padding: 0 1.5rem; }
         .btn-origem-toggle.active, .btn-origem-toggle:hover { box-shadow: none !important; transform: none !important; }
         .btn-danger, .btn-danger:hover { color: #fff; } #tabRelatorios .btn[style*="background: white"], #tabRelatorios .btn[style*="background: rgb(255, 255, 255)"], #tabRelatorios #btnGerarMensal:enabled, #tabRelatorios #btnGerarAnual:enabled { color: var(--tinta) !important; }
@@ -1442,18 +1447,18 @@
         #modalDetalheGrafico .modal-detalhe-stat-valor { color: var(--tinta) !important; }
         .modal-detalhe-stat-label { text-transform: none; letter-spacing: 0; font-size: .875rem; }
         .perdas-topo { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 3rem; align-items: start; margin-bottom: 2.5rem; }
-        .perdas-frase { font-size: 1.75rem; line-height: 1.25; font-weight: 500; max-width: 19em; }
-        .perdas-frase .n { font-family: var(--font-numeros); font-size: 7.5rem; line-height: .8; font-weight: 800; color: var(--accent-danger); display: block; margin-bottom: .75rem; }
+        .perdas-frase { font-size: 1.25rem; line-height: 1.4; font-weight: 400; max-width: 19em; }
+        .perdas-frase .n { font-family: var(--font-numeros); font-size: 7.5rem; line-height: .8; font-weight: 800; color: var(--tinta); display: block; margin-bottom: .75rem; }
         .perdas-nota { color: var(--text-secondary); margin-top: .75rem; max-width: 36em; }
-        .caixas { display: flex; gap: 6px; align-items: flex-end; }
+        .caixas { display: flex; gap: 6px; align-items: flex-start; }
         .caixa { flex: 1; min-width: 0; }
         .caixa-corpo { height: 190px; border: 3px solid var(--tinta); border-top: 0; border-radius: 0 0 8px 8px; display: flex; align-items: flex-end; padding: 5px; }
         .caixa-nivel { width: 100%; background: var(--kanban); border-radius: 0 0 3px 3px; }
         .caixa b { font-family: var(--font-numeros); font-size: 2.5rem; line-height: 1; font-weight: 700; display: block; margin-top: .5rem; }
         .perdas h4 { font-size: 1.125rem; margin: 0 0 .25rem; }
         .perdas-meses { display: flex; gap: 10px; align-items: flex-end; margin: 1rem 0 2.75rem; }
-        .mes { flex: 1; min-width: 0; text-align: left; }
-        .mes b { font-family: var(--font-numeros); font-size: 1.625rem; line-height: 1; font-weight: 700; color: var(--accent-danger); }
+        .mes { flex: 1; min-width: 0; text-align: center; }
+        .mes b { font-size: 1rem; line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; }
         /* v5.2.0: o painel e-ink não está a receber dados. Faixa só enquanto dura. */
         .painel-aviso {
             display: flex;
@@ -1478,8 +1483,9 @@
             font-weight: 600;
             cursor: pointer;
         }
-        .mes-barra { background: #B9C7C1; display: flex; align-items: flex-end; margin: .35rem 0; }
+        .mes-barra { background: #5F706A; display: flex; align-items: flex-end; max-width: 24px; margin: .25rem auto .5rem; }
         .mes-barra i { display: block; width: 100%; background: var(--accent-danger); }
+        .mes > span { display: block; line-height: 1.3; } .mes .taxa { color: var(--accent-danger); min-height: 1.3em; }
         .mes span { font-size: .875rem; color: var(--text-secondary); }
         .perdas-baixo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 3rem; }
         .perdas table { margin-top: .75rem; } .perdas th, .perdas td { width: auto !important; min-width: 0 !important; text-align: left !important; padding: .55rem .75rem .55rem 0; }
@@ -1560,10 +1566,108 @@
             color: #FFFFFF;
         }
 
-        /* No telemóvel a linha do batch passa a duas colunas: Observação e o botão
-           de apagar ficavam fora do ecrã (v5.5.0) */
+        .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+        /* Botões de escolha: modo da folha e período do painel (v5.6.0) */
+        .seg { display: flex; flex-wrap: wrap; }
+        .seg button { min-height: 44px; margin: 0 -1px -1px 0; padding: 0 1rem; border: 1px solid #5F706A; background: var(--bg-page); color: var(--tinta); font-size: 1rem; cursor: pointer; }
+        .seg button:first-child { border-radius: 4px 0 0 4px; }
+        .seg button:last-child { border-radius: 0 4px 4px 0; }
+        .seg button:hover { background: #EEF2F0; }
+        .seg button[aria-pressed="true"] { background: var(--tinta); color: #F4F8F6; }
+
+        /* Folha de registo (v5.6.0) */
+        .folha { font-size: 1rem; line-height: 1.4; }
+        .folha-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+        .folha-topo h2 { font-size: 1.75rem; font-weight: 700; line-height: 1.15; }
+        .folha-comum { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem 1rem; margin: 1rem 0 .75rem; }
+        .folha-comum > div { min-width: 0; }
+        .folha-comum label { display: block; margin-bottom: .25rem; font-size: .9375rem; font-weight: 400; color: var(--text-secondary); }
+        .folha-comum input, .folha-comum select { width: 100%; height: 44px; padding: 0 .5rem; border: 1px solid #5F706A; border-radius: 4px; background: var(--bg-page); color: var(--tinta); font-size: 1rem; }
+        .folha-comum input:hover, .folha-comum select:hover { background: #EEF2F0; }
+        .folha-comum small { display: block; min-height: 1.4em; margin-top: .125rem; font-size: .9375rem; color: var(--text-secondary); }
+        .folha-comum [aria-invalid="true"] { border-color: var(--accent-danger); }
+        .folha-comum [aria-invalid="true"] + small { color: var(--accent-danger); }
+        .folha-rolar { overflow-x: auto; position: relative; }
+        .folha-tabela { width: 100%; min-width: 1060px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 1rem; text-align: left; }
+        .folha-tabela thead { position: static; background: none; }
+        .folha-tabela th { height: 40px; padding: 0 .5rem; border-bottom: 1px solid var(--border); font-size: .9375rem; font-weight: 400; color: var(--text-secondary); white-space: nowrap; }
+        .folha-tabela th strong { color: var(--tinta); }
+        .folha-tabela td { height: 52px; padding: 0 .5rem; border-bottom: 1px solid var(--border); font-size: 1rem; vertical-align: middle; overflow-wrap: break-word; }
+        .folha-tabela tbody tr:hover { background: none; }
+        .folha-tabela .c-cod { width: 11%; position: sticky; left: 0; z-index: 1; background: var(--bg-page); }
+        .folha-tabela .c-desc { width: 18%; } .folha-tabela .c-local { width: 8%; } .folha-tabela .c-outro { width: 14%; }
+        .folha-tabela .c-erro { width: 15%; } .folha-tabela .c-tag { width: 9%; } .folha-tabela .c-qtd { width: 7%; }
+        .folha-tabela .c-obs { width: 13%; padding-left: 1.5rem; } .folha-tabela .c-fim { width: 5%; text-align: right; }
+        .folha-tabela .c-qtd { text-align: right; font-variant-numeric: tabular-nums; }
+        .folha-tabela td.c-outro, .folha-tabela td.c-erro { color: var(--text-secondary); }
+        .folha-tabela td.campo { border-bottom: 0; }
+        .folha-tabela td input { display: block; width: 100%; height: 52px; padding: 0 .25rem; border: 0; border-bottom: 1px solid #5F706A; border-radius: 0; background: none; color: var(--tinta); font-size: 1rem; }
+        .folha-tabela td input:hover { background: #EEF2F0; }
+        .folha-tabela td input:focus { box-shadow: none; }
+        .folha-tabela :focus-visible { outline-offset: -3px; }
+        .folha-tabela td.c-cod input, .folha-tabela td.c-qtd input { font-weight: 700; }
+        .folha-tabela td.c-qtd input { text-align: right; appearance: textfield; -moz-appearance: textfield; }
+        .folha-tabela td.c-qtd input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .folha-tabela td input[aria-invalid="true"] { border-bottom-color: var(--accent-danger); background: #EEF2F0; }
+        .folha-erro { display: block; color: var(--accent-danger); }
+        .folha-tabela td.c-fim { padding: 0; }
+        .folha-apagar { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--tinta); cursor: pointer; }
+        .folha-apagar:hover { background: #DDE5E1; }
+        .folha-apagar svg { vertical-align: middle; }
+        .folha-hoje td { height: 44px; padding: .25rem .5rem; }
+        .folha-hoje td.c-cod, .folha-hoje td.c-tag { padding-left: .75rem; } .folha-hoje td.c-qtd { padding-right: .75rem; } .folha-hoje td.c-obs { padding-left: 1.75rem; }
+        .folha-hoje td.c-fim { padding: 0 .5rem; font-variant-numeric: tabular-nums; }
+        .folha-hoje td.c-outro, .folha-hoje td.c-erro { color: inherit; }
+        .folha-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; min-height: 60px; padding: .5rem .5rem .5rem 1rem; background: #DDE5E1; }
+        .folha-barra.por-gravar { background: var(--kanban); }
+        .folha-barra strong { font-size: 1.125rem; }
+        .folha-acoes { margin-left: auto; display: flex; gap: .5rem; }
+        .folha-gravar { min-height: 44px; padding: 0 1.5rem; border: 0; border-radius: 4px; background: var(--tinta); color: #F4F8F6; font-size: 1rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+        .folha-gravar:hover { background: #2A4740; }
+        .folha-gravar:active, .folha-apagar:active { transform: translateY(1px); }
+        .folha-gravar:disabled { opacity: .55; cursor: not-allowed; }
+        .folha-limpar { min-height: 44px; padding: 0 .75rem; border: 0; border-radius: 4px; background: none; color: var(--tinta); font-size: 1rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .folha-nota { margin-top: .75rem; color: var(--text-secondary); }
+
+        /* Painel: perdas (v5.6.0) */
+        .perdas-legenda { display: flex; gap: 1.5rem; font-size: .9375rem; color: var(--text-secondary); }
+        .perdas-legenda span { display: flex; align-items: center; gap: .5rem; }
+        .perdas-legenda i { width: 12px; height: 12px; background: #5F706A; }
+        .perdas-legenda i.perda { background: var(--accent-danger); }
+        .perdas .perdas-servicos { margin: 0 0 2.5rem; }
+        .perdas-servicos td { vertical-align: middle; }
+        .perdas-servicos .barra { width: 24% !important; }
+        .perdas-servicos .barra div { height: 12px; background: var(--accent-danger); }
+
+        /* No telemóvel cada linha da folha é um bloco: nada fica fora do ecrã */
         @media (max-width: 768px) {
-            #batchArtigosContainer > div { grid-template-columns: 1fr 1fr !important; }
+            .folha-tabela { display: block; min-width: 0; }
+            .folha-tabela tbody { display: block; }
+            .folha-tabela tbody.hidden, .folha-tabela thead { display: none; }
+            .folha-hoje thead { display: block; }
+            .folha-hoje thead tr { display: block; }
+            .folha-hoje thead th:not(.c-cod) { display: none; }
+            .folha-hoje thead th.c-cod { display: flex; align-items: center; width: auto; }
+            .folha-tabela tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px 44px; gap: 0 .5rem; padding: .25rem 0 .5rem; border-bottom: 1px solid var(--border); }
+            .folha-tabela td.campo::before { content: attr(data-nome); display: block; padding: .25rem .25rem 0; font-size: .875rem; font-weight: 400; color: var(--text-secondary); }
+            .folha-tabela td input { height: 44px; }
+            .seg button { padding: 0 .45rem; font-size: .9375rem; }
+            .folha-tabela td { display: block; width: auto !important; height: auto; min-width: 0; padding: 0 !important; border: 0; }
+            .folha-tabela td.c-cod { position: static; grid-area: 1 / 1 / 2 / 3; }
+            .folha-tabela td.c-qtd { grid-area: 1 / 3; }
+            .folha-tabela td.c-fim { grid-area: 1 / 4; align-self: end; }
+            .folha-tabela td.c-desc { grid-area: 2 / 1 / 3 / 5; padding: .25rem !important; }
+            .folha-tabela td.c-desc:empty { display: none; }
+            .folha-tabela td.c-tag { grid-area: 3 / 1; }
+            .folha-tabela td.c-obs { grid-area: 3 / 2 / 4 / 5; }
+            .folha-tabela td.c-local, .folha-tabela td.c-outro, .folha-tabela td.c-erro { display: none; }
+            .folha-hoje td.c-tag, .folha-hoje td.c-obs { display: none; }
+            .folha-hoje tbody tr { padding: .5rem .25rem; }
+            .folha-hoje td.c-fim { align-self: start; }
+            .folha-hoje td.c-cod { padding: 0 .25rem !important; }
+            .folha-hoje td.c-desc { padding: 0 .25rem !important; }
+            .perdas-servicos .barra { display: none; }
         }
 
         @media (max-width: 480px) {
@@ -1596,7 +1700,7 @@
         // ==========================================
         // VERSÃO DA APLICAÇÃO (ATUALIZAR APENAS AQUI!)
         // ==========================================
-        const APP_VERSION = '5.5.0';
+        const APP_VERSION = '5.6.0';
         
         // Atualizar título da página
         document.title = `Análise KPI - Manutenção Kanban v${APP_VERSION}`;
@@ -1620,26 +1724,17 @@
             
             // Repor sub-tabs de operações: ocultar todas as op-tab-content
             // (fix v4.9.2: evita que o Histórico fique visível ao mudar para outro separador principal)
-            if (tipo !== 'operacoes') {
-                document.querySelectorAll('.op-tab-content').forEach(c => {
-                    c.classList.add('hidden');
-                    c.style.display = 'none';
-                });
-            }
+            document.querySelectorAll('.op-tab-content').forEach(c => {
+                c.classList.add('hidden');
+                c.style.display = 'none';
+            });
             
             // Ativar tab e conteúdo selecionado
             if (tipo === 'operacoes') {
-                const tabEl = document.getElementById('mainTabOperacoes');
-                const contentEl = document.getElementById('tabOperacoes');
-                if (tabEl) tabEl.classList.add('active');
-                if (contentEl) {
-                    contentEl.classList.remove('hidden');
-                    contentEl.style.display = 'block';
-                    debugLog(`  ✅ Mostrando: tabOperacoes`);
-                }
-                // Repor o último sub-separador, ocultado ao sair de Registos
-                const algumVisivel = [...document.querySelectorAll('.op-tab-content')].some(c => !c.classList.contains('hidden'));
-                if (!algumVisivel) window.mudarOpTab(window._ultimaOpTab || 'identificacao');
+                // A meio de uma edição volta-se ao formulário, não à folha
+                window.mudarOpTab(typeof registoEmEdicao !== 'undefined' && registoEmEdicao ? 'identificacao' : 'folha');
+            } else if (tipo === 'historico') {
+                window.mudarOpTab('historico');
             } else if (tipo === 'gestao') {
                 const tabEl = document.getElementById('mainTabGestao');
                 const contentEl = document.getElementById('tabGestao');
@@ -1768,53 +1863,125 @@
         <button type="button" class="painel-aviso-btn" id="painelAvisoBtn">Dar acesso</button>
     </div>
     <header>
-        <div class="container" data-estilo="padding-top: 0; padding-bottom: 0;">
-            <h1>Análise KPI - Manutenção Kanban</h1>
-            <p class="subtitle">Sistema de Dupla Caixa para Gestão de Stock</p>
-            <span id="appVersionDisplay" class="version">v5.5.0</span>
+        <div class="container">
+            <h1>Kanban KPI</h1>
+            <div role="tablist" aria-label="Secções da aplicação">
+                <button class="main-tab active" data-acao="mudarTabPrincipal" data-arg="operacoes" role="tab" aria-controls="tabOperacoes" id="mainTabOperacoes">Registar</button>
+                <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="dashboards" role="tab" aria-controls="tabDashboards" id="mainTabDashboards">Painel</button>
+                <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="historico" role="tab" aria-controls="opHistorico" id="mainTabHistorico">Histórico</button>
+                <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="relatorios" role="tab" aria-controls="tabRelatorios" id="mainTabRelatorios">Relatórios</button>
+                <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="gestao" role="tab" aria-controls="tabGestao" id="mainTabGestao">Dados</button>
+            </div>
+            <div class="cabecalho-estado">
+                <span id="cabecalhoBackup"></span>
+                <span id="appVersionDisplay" class="version">v5.6.0</span>
+            </div>
         </div>
     </header>
     <div class="container" role="main">
 
-        <!-- Tabs Principais -->
-        <div role="tablist" aria-label="Secções da aplicação" data-estilo="display: flex; gap: 1.5rem; margin-bottom: var(--space-xl); border-bottom: 3px solid var(--border); background: var(--bg-secondary); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-lg) var(--radius-lg) 0 0;">
-            <button class="main-tab active" data-acao="mudarTabPrincipal" data-arg="operacoes" role="tab" aria-controls="tabOperacoes" id="mainTabOperacoes">
-                Registos
-            </button>
-            <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="dashboards" role="tab" aria-controls="tabDashboards" id="mainTabDashboards">
-                Dashboards
-            </button>
-            <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="relatorios" role="tab" aria-controls="tabRelatorios" id="mainTabRelatorios">
-                Relatórios
-            </button>
-            <button class="main-tab" data-acao="mudarTabPrincipal" data-arg="gestao" role="tab" aria-controls="tabGestao" id="mainTabGestao">
-                Gestão dos Dados
-            </button>
-        </div>
-
-        <!-- Tab 1: Registos -->
+        <!-- Tab 1: Registar -->
         <div id="tabOperacoes" role="tabpanel" aria-labelledby="mainTabOperacoes" class="main-tab-content">
             
-            <!-- Sub-tabs para Registos -->
-            <div role="tablist" aria-label="Registos" data-estilo="display: flex; gap: 0.5rem; margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border); align-items: center;">
-                <button class="dashboard-tab active" role="tab" aria-controls="opIdentificacao" id="opTabIdentificacao" data-acao="mudarOpTab" data-arg="identificacao" data-estilo="background: none; border: none; padding: 0.75rem 1.5rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s;">
-                    Identificação
-                </button>
-                <button class="dashboard-tab" role="tab" aria-controls="opBatch" id="opTabBatch" data-acao="mudarOpTab" data-arg="batch" data-estilo="background: none; border: none; padding: 0.75rem 1.5rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s;">
-                    Batch (Múltiplos Artigos)
-                </button>
-                <button class="dashboard-tab" role="tab" aria-controls="opHistorico" id="opTabHistorico" data-acao="mudarOpTab" data-arg="historico" data-estilo="background: none; border: none; padding: 0.75rem 1.5rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s;">
-                    Histórico
-                </button>
+            <!-- Folha de registo (v5.6.0): o que está por gravar e o que se gravou hoje, nas mesmas colunas -->
+            <div id="opFolha" class="op-tab-content folha">
+                <div class="folha-topo">
+                    <h2>Folha de registo</h2>
+                    <div class="seg" role="group" aria-label="O que muda em cada linha">
+                        <button type="button" id="folhaModoArtigos" aria-pressed="true" data-acao="mudarModoFolha" data-arg="artigos">Vários artigos</button>
+                        <button type="button" id="folhaModoServicos" aria-pressed="false" data-acao="mudarModoFolha" data-arg="servicos">Vários serviços</button>
+                    </div>
+                </div>
+
+                <div class="folha-comum" role="group" aria-label="Igual em todas as linhas">
+                    <div id="folhaServicoGroup">
+                        <label for="folhaServico">Serviço</label>
+                        <input type="text" id="folhaServico" list="servicosList" aria-describedby="folhaServicoHint" autocomplete="off" required>
+                        <small id="folhaServicoHint"></small>
+                    </div>
+                    <div id="folhaArtigoGroup" class="hidden">
+                        <label for="folhaArtigo">Artigo</label>
+                        <input type="text" id="folhaArtigo" list="artigosList" aria-describedby="folhaArtigoHint" autocomplete="off" required>
+                        <small id="folhaArtigoHint"></small>
+                    </div>
+                    <div>
+                        <label for="folhaTipoErro">Tipo de erro</label>
+                        <select id="folhaTipoErro" required></select>
+                    </div>
+                    <div id="folhaUltimoEstadoRFIDGroup" class="hidden">
+                        <label for="folhaUltimoEstadoRFID">Último estado do RFID</label>
+                        <select id="folhaUltimoEstadoRFID">
+                            <option value="">Selecione...</option>
+                            <option value="supermercado">Supermercado</option>
+                            <option value="armazem">Armazém</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="folhaOrigem">Origem</label>
+                        <select id="folhaOrigem" required></select>
+                    </div>
+                    <div>
+                        <label for="folhaUtilizador">Utilizador</label>
+                        <select id="folhaUtilizador" required></select>
+                    </div>
+                    <div>
+                        <label for="folhaData">Data</label>
+                        <input type="date" id="folhaData" required>
+                    </div>
+                </div>
+
+                <div class="folha-rolar">
+                    <table class="folha-tabela" aria-label="Linhas por gravar">
+                        <thead><tr>
+                            <th scope="col" class="c-cod" data-artigos="Artigo" data-servicos="Serviço">Artigo</th>
+                            <th scope="col" class="c-desc">Descrição</th>
+                            <th scope="col" class="c-local" data-artigos="Armazém" data-servicos="Local">Armazém</th>
+                            <th scope="col" class="c-outro" data-artigos="Serviço" data-servicos="Artigo">Serviço</th>
+                            <th scope="col" class="c-erro">Tipo de erro</th>
+                            <th scope="col" class="c-tag">ID Tag</th>
+                            <th scope="col" class="c-qtd">Kanbans</th>
+                            <th scope="col" class="c-obs">Observação</th>
+                            <th scope="col" class="c-fim"><span class="so-leitor">Apagar</span></th>
+                        </tr></thead>
+                        <tbody id="folhaLinhasArtigos"></tbody>
+                        <tbody id="folhaLinhasServicos" class="hidden"></tbody>
+                    </table>
+                </div>
+
+                <div id="folhaBarra" class="folha-barra">
+                    <strong id="folhaResumo">Nada por gravar</strong>
+                    <span id="folhaEstado" role="status"></span>
+                    <div class="folha-acoes">
+                        <button type="button" id="folhaLimpar" class="folha-limpar hidden" data-acao="limparFolha">Limpar</button>
+                        <button type="button" id="folhaGravar" class="folha-gravar" data-acao="gravarFolha">Gravar</button>
+                    </div>
+                </div>
+
+                <div class="folha-rolar">
+                    <table class="folha-tabela folha-hoje" aria-label="Gravado hoje">
+                        <thead><tr>
+                            <th scope="col" class="c-cod"><strong>Gravado hoje</strong></th>
+                            <th scope="col" class="c-desc"><span class="so-leitor">Descrição</span></th>
+                            <th scope="col" class="c-local"><span class="so-leitor" data-artigos="Armazém" data-servicos="Local">Armazém</span></th>
+                            <th scope="col" class="c-outro"><span class="so-leitor" data-artigos="Serviço" data-servicos="Artigo">Serviço</span></th>
+                            <th scope="col" class="c-erro"><span class="so-leitor">Tipo de erro</span></th>
+                            <th scope="col" class="c-tag"><span class="so-leitor">ID Tag</span></th>
+                            <th scope="col" class="c-qtd"><span class="so-leitor">Kanbans</span></th>
+                            <th scope="col" class="c-obs"><span class="so-leitor">Observação</span></th>
+                            <th scope="col" class="c-fim">Hora</th>
+                        </tr></thead>
+                        <tbody id="folhaHoje"></tbody>
+                    </table>
+                </div>
+                <p id="folhaHojeNota" class="folha-nota"></p>
             </div>
 
-        <!-- Conteúdo Tab Identificação -->
-        <div id="opIdentificacao" role="tabpanel" aria-labelledby="opTabIdentificacao" class="op-tab-content">
-        <!-- Passo 1: Formulário de Identificação -->
+        <!-- Editar um registo já gravado (editarRegisto) -->
+        <div id="opIdentificacao" class="op-tab-content hidden">
         <div class="card">
             <div class="card-header">
                 
-                <h2 class="card-title">Identificação</h2>
+                <h2 class="card-title">Editar registo</h2>
             </div>
 
             <form id="kanbanForm">
@@ -1904,209 +2071,21 @@
 
                 <div class="button-group">
                     <button type="submit" class="btn btn-primary">
-                        Adicionar Registo
+                        Guardar alterações
                     </button>
-                    <button type="button" class="btn btn-secondary" data-acao="limparFormulario">
-                        Limpar Formulário
-                    </button>
-                    <button type="button" id="btnCancelarEdicao" class="btn btn-danger hidden" data-acao="cancelarEdicao">
-                        Cancelar Edição
+                    <button type="button" id="btnCancelarEdicao" class="btn btn-secondary hidden" data-acao="cancelarEdicao">
+                        Cancelar edição
                     </button>
                 </div>
             </form>
         </div>
         </div>
-        <!-- FIM Tab Identificação -->
         
-        <!-- Conteúdo Tab Batch -->
-        <div id="opBatch" role="tabpanel" aria-labelledby="opTabBatch" class="op-tab-content hidden" data-estilo="display: none !important;">
-            <div class="card">
-                <div class="card-header">
-                    
-                    <h2 class="card-title">Registo em Batch</h2>
-                </div>
-
-                <!-- Seletor de Modo Batch -->
-                <div data-estilo="display: flex; gap: 1rem; margin-bottom: var(--space-lg); background: var(--bg-secondary); padding: var(--space-md); border-radius: var(--radius-md);">
-                    <button id="batchModeArtigos" aria-pressed="true" data-acao="mudarModoBatch" data-arg="artigos"
-                        data-estilo="flex: 1; padding: 0.85rem 1rem; border: 2px solid var(--accent-primary); background: var(--accent-primary); color: white; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
-                        
-                        <span>Múltiplos Artigos</span>
-                        <span data-estilo="font-size: 0.75rem; opacity: 0.85;">Mesmo serviço → vários artigos</span>
-                    </button>
-                    <button id="batchModeServicos" aria-pressed="false" data-acao="mudarModoBatch" data-arg="servicos"
-                        data-estilo="flex: 1; padding: 0.85rem 1rem; border: 2px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
-                        
-                        <span>Múltiplos Serviços</span>
-                        <span data-estilo="font-size: 0.75rem; opacity: 0.85;">Mesmo artigo → vários serviços</span>
-                    </button>
-                </div>
-
-                <!-- ===== MODO A: MÚLTIPLOS ARTIGOS (mesmo serviço) ===== -->
-                <div id="batchPanelArtigos">
-                    <p data-estilo="margin: 0 0 var(--space-lg) 0; color: var(--text-muted); font-size: 0.9rem;">
-                        Adicione vários artigos de uma vez para o mesmo serviço, utilizador e tipo de erro.
-                    </p>
-
-                    <!-- Campos Comuns -->
-                    <div data-estilo="background: var(--bg-secondary); padding: var(--space-lg); border-radius: var(--radius-md); margin-bottom: var(--space-lg);">
-                        <h3 data-estilo="margin: 0 0 var(--space-md) 0; color: var(--text-primary); font-size: 1rem; font-weight: 600;">
-                            Informações Comuns (aplicam-se a todos os artigos)
-                        </h3>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label for="batchData">Data <span class="required">*</span></label>
-                                <input type="date" id="batchData" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="batchUtilizador">Utilizador <span class="required">*</span></label>
-                                <select id="batchUtilizador" required>
-                                    <option value="">Selecione o utilizador...</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="batchServicoId">ID Serviço <span class="required">*</span></label>
-                                <input type="text" id="batchServicoId" aria-describedby="batchServicoHint" list="batchServicosList" placeholder="Digite o ID do serviço" required>
-                                <datalist id="batchServicosList"></datalist>
-                                <small id="batchServicoHint" data-estilo="color: var(--text-muted); font-size: 0.85rem;"></small>
-                            </div>
-                            <div class="form-group">
-                                <label for="batchOrigem">Origem <span class="required">*</span></label>
-                                <select id="batchOrigem" required>
-                                    <option value="">Selecione...</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="batchTipoErro">Tipo de Erro <span class="required">*</span></label>
-                                <select id="batchTipoErro" required>
-                                    <option value="">Selecione o tipo de erro...</option>
-                                </select>
-                            </div>
-                            <div class="form-group hidden" id="batchUltimoEstadoRFIDGroup">
-                                <label for="batchUltimoEstadoRFID">Último estado do RFID <span class="required">*</span></label>
-                                <select id="batchUltimoEstadoRFID">
-                                    <option value="">Selecione...</option>
-                                    <option value="supermercado">supermercado</option>
-                                    <option value="armazem">armazem</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Lista de Artigos -->
-                    <div data-estilo="background: var(--bg-card); padding: var(--space-lg); border-radius: var(--radius-md); margin-bottom: var(--space-lg);">
-                        <div data-estilo="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md);">
-                            <h3 data-estilo="margin: 0; color: var(--text-primary); font-size: 1rem; font-weight: 600;">Artigos a Adicionar</h3>
-                            <button type="button" class="btn btn-secondary" data-acao="adicionarLinhaArtigo" data-estilo="padding: 0.5rem 1rem;">
-                                Adicionar Artigo
-                            </button>
-                        </div>
-                        <div id="batchArtigosContainer" data-estilo="display: flex; flex-direction: column; gap: 0.75rem;"></div>
-                        <div id="batchArtigosVazio" data-estilo="text-align: center; padding: var(--space-xl); color: var(--text-muted);">
-                            Clique em "Adicionar Artigo" para começar
-                        </div>
-                    </div>
-
-                    <!-- Botões de Ação -->
-                    <div class="button-group">
-                        <button type="button" class="btn btn-primary" data-acao="processarBatch" id="btnProcessarBatch">
-                            Processar Batch (<span id="batchContador">0</span> artigos)
-                        </button>
-                        <button type="button" class="btn btn-secondary" data-acao="limparBatch">Limpar Tudo</button>
-                    </div>
-                </div>
-
-                <!-- ===== MODO B: MÚLTIPLOS SERVIÇOS (mesmo artigo) ===== -->
-                <div id="batchPanelServicos" data-estilo="display: none;">
-                    <p data-estilo="margin: 0 0 var(--space-lg) 0; color: var(--text-muted); font-size: 0.9rem;">
-                        Registe o mesmo artigo com o mesmo erro e origem em vários serviços de uma só vez.
-                    </p>
-
-                    <!-- Campos Comuns para modo Serviços -->
-                    <div data-estilo="background: var(--bg-secondary); padding: var(--space-lg); border-radius: var(--radius-md); margin-bottom: var(--space-lg);">
-                        <h3 data-estilo="margin: 0 0 var(--space-md) 0; color: var(--text-primary); font-size: 1rem; font-weight: 600;">
-                            Informações Comuns (aplicam-se a todos os serviços)
-                        </h3>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label for="batchSvcData">Data <span class="required">*</span></label>
-                                <input type="date" id="batchSvcData" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="batchSvcUtilizador">Utilizador <span class="required">*</span></label>
-                                <select id="batchSvcUtilizador" required>
-                                    <option value="">Selecione o utilizador...</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="batchSvcArtigo">Código Artigo <span class="required">*</span></label>
-                                <input type="text" id="batchSvcArtigo" aria-describedby="batchSvcArtigoHint" list="artigosList" placeholder="Código do artigo" required>
-                                <small id="batchSvcArtigoHint" data-estilo="color: var(--text-muted); font-size: 0.85rem; display: block; margin-top: 0.25rem;"></small>
-                            </div>
-                            <div class="form-group">
-                                <label for="batchSvcArmazem">Armazém</label>
-                                <input type="text" id="batchSvcArmazem" readonly data-estilo="background: var(--bg-secondary); cursor: not-allowed;" placeholder="Preenchido automaticamente">
-                            </div>
-                            <div class="form-group">
-                                <label for="batchSvcIdTag">ID Tag <span class="required hidden" id="batchSvcIdTagRequiredMark">*</span></label>
-                                <input type="text" id="batchSvcIdTag" placeholder="Identificador da tag (opcional)">
-                                <small class="hidden" id="batchSvcIdTagHint" data-estilo="display: block; margin-top: 0.5rem; color: var(--text-muted); font-size: 0.85rem;">Obrigatório quando o Tipo de Erro é "ID Tag ilegível ou em falta".</small>
-                            </div>
-                            <div class="form-group">
-                                <label for="batchSvcOrigem">Origem <span class="required">*</span></label>
-                                <select id="batchSvcOrigem" required>
-                                    <option value="">Selecione...</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="batchSvcTipoErro">Tipo de Erro <span class="required">*</span></label>
-                                <select id="batchSvcTipoErro" required>
-                                    <option value="">Selecione o tipo de erro...</option>
-                                </select>
-                            </div>
-                            <div class="form-group hidden" id="batchSvcUltimoEstadoRFIDGroup">
-                                <label for="batchSvcUltimoEstadoRFID">Último estado do RFID <span class="required">*</span></label>
-                                <select id="batchSvcUltimoEstadoRFID">
-                                    <option value="">Selecione...</option>
-                                    <option value="supermercado">supermercado</option>
-                                    <option value="armazem">armazem</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Lista de Serviços -->
-                    <div data-estilo="background: var(--bg-card); padding: var(--space-lg); border-radius: var(--radius-md); margin-bottom: var(--space-lg);">
-                        <div data-estilo="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md);">
-                            <h3 data-estilo="margin: 0; color: var(--text-primary); font-size: 1rem; font-weight: 600;">Serviços a Registar</h3>
-                            <button type="button" class="btn btn-secondary" data-acao="adicionarLinhaServico" data-estilo="padding: 0.5rem 1rem;">
-                                Adicionar Serviço
-                            </button>
-                        </div>
-                        <div id="batchServicosContainer" data-estilo="display: flex; flex-direction: column; gap: 0.75rem;"></div>
-                        <div id="batchServicosVazio" data-estilo="text-align: center; padding: var(--space-xl); color: var(--text-muted);">
-                            Clique em "Adicionar Serviço" para começar
-                        </div>
-                    </div>
-
-                    <!-- Botões de Ação Serviços -->
-                    <div class="button-group">
-                        <button type="button" class="btn btn-primary" data-acao="processarBatchServicos" id="btnProcessarBatchServicos">
-                            Processar Batch (<span id="batchServicosContador">0</span> serviços)
-                        </button>
-                        <button type="button" class="btn btn-secondary" data-acao="limparBatchServicos">Limpar Tudo</button>
-                    </div>
-                </div>
-
-            </div>
         </div>
-        <!-- FIM Tab Batch -->
-
-        </div>
-        <!-- FIM Conteúdo Batch -->
+        <!-- FIM Tab 1: Registar -->
 
         <!-- Conteúdo Tab Histórico -->
-        <div id="opHistorico" role="tabpanel" aria-labelledby="opTabHistorico" class="op-tab-content hidden" data-estilo="display: none !important;" data-parent="tabOperacoes">
+        <div id="opHistorico" role="tabpanel" aria-labelledby="mainTabHistorico" class="op-tab-content hidden" data-estilo="display: none !important;">
             <div class="card">
                 <div class="card-header">
                     
@@ -2226,12 +2205,15 @@
         <div class="card" id="dashboardSection">
             <div class="card-header">
                 
-                <h2 class="card-title">Dashboards Analíticos</h2>
+                <h2 class="card-title">Painel</h2>
             </div>
 
             <!-- Sub-tabs dos Dashboards -->
-            <div role="tablist" aria-label="Dashboards" data-estilo="display: flex; gap: 1rem; margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border); padding-bottom: var(--space-sm);">
-                <button class="dashboard-tab active" data-acao="mudarDashboard" data-arg="operacional" role="tab" aria-controls="dashOperacional" id="dashTabOperacional">
+            <div role="tablist" aria-label="Painel" data-estilo="display: flex; gap: 1rem; margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border); padding-bottom: var(--space-sm);">
+                <button class="dashboard-tab active" data-acao="mudarDashboard" data-arg="perdas" role="tab" aria-controls="dashPerdas" id="dashTabPerdas">
+                    Perdas
+                </button>
+                <button class="dashboard-tab" data-acao="mudarDashboard" data-arg="operacional" role="tab" aria-controls="dashOperacional" id="dashTabOperacional">
                     Operacional
                 </button>
                 <button class="dashboard-tab" data-acao="mudarDashboard" data-arg="gestao" role="tab" aria-controls="dashGestao" id="dashTabGestao">
@@ -2240,23 +2222,22 @@
                 <button class="dashboard-tab" data-acao="mudarDashboard" data-arg="qualidade" role="tab" aria-controls="dashQualidade" id="dashTabQualidade">
                     Qualidade
                 </button>
-                <button class="dashboard-tab" data-acao="mudarDashboard" data-arg="perdas" role="tab" aria-controls="dashPerdas" id="dashTabPerdas">
-                    Perdas
-                </button>
             </div>
 
             <!-- Dashboard Perdas (v5.0.0) -->
-            <div id="dashPerdas" class="dashboard-content hidden" role="tabpanel" aria-labelledby="dashTabPerdas">
-                <div class="perdas-periodo" role="group" aria-label="Período">
-                    <button type="button" data-dias="30" aria-pressed="false" data-acao="mudarPeriodoPerdas" data-args="[30]">30 dias</button>
-                    <button type="button" data-dias="90" aria-pressed="false" data-acao="mudarPeriodoPerdas" data-args="[90]">90 dias</button>
-                    <button type="button" data-dias="365" aria-pressed="true" data-acao="mudarPeriodoPerdas" data-args="[365]">12 meses</button>
+            <div id="dashPerdas" class="dashboard-content" role="tabpanel" aria-labelledby="dashTabPerdas">
+                <div class="perdas-periodo seg" role="group" aria-label="Período">
+                    <button type="button" data-dias="1" aria-pressed="false" data-acao="mudarPeriodoPerdas" data-args="[1]">Hoje</button>
+                    <button type="button" data-dias="7" aria-pressed="true" data-acao="mudarPeriodoPerdas" data-args="[7]">7 dias</button>
+                    <button type="button" data-dias="28" aria-pressed="false" data-acao="mudarPeriodoPerdas" data-args="[28]">4 semanas</button>
+                    <button type="button" data-dias="91" aria-pressed="false" data-acao="mudarPeriodoPerdas" data-args="[91]">3 meses</button>
+                    <button type="button" data-dias="365" aria-pressed="false" data-acao="mudarPeriodoPerdas" data-args="[365]">12 meses</button>
                 </div>
                 <div id="perdasConteudo"></div>
             </div>
 
             <!-- Dashboard 1: Operacional -->
-            <div id="dashOperacional" role="tabpanel" aria-labelledby="dashTabOperacional" class="dashboard-content">
+            <div id="dashOperacional" role="tabpanel" aria-labelledby="dashTabOperacional" class="dashboard-content hidden">
                 <h3 data-estilo="margin-bottom: var(--space-md); color: var(--text-primary);">Dashboard Operacional</h3>
                 
                 <!-- Filtros de Data - Versão Compacta -->
@@ -3634,304 +3615,308 @@
         });
 
         // ==========================================
-        // FUNÇÕES DE TABS OPERAÇÕES (Identificação / Batch / Histórico)
+        // REGISTAR: folha, edição de um registo e Histórico
         // ==========================================
-        
+
+        /** @param {'folha'|'identificacao'|'historico'} tipo - identificacao é o formulário de edição */
         window.mudarOpTab = function(tipo) {
-            debugLog('📍 mudarOpTab chamada:', tipo);
-            window._ultimaOpTab = tipo;
-            
-            // Remover active de todas as tabs
-            document.querySelectorAll('#tabOperacoes .dashboard-tab').forEach(tab => {
-                tab.classList.remove('active');
-                tab.style.borderBottomColor = 'transparent';
-            });
-            
-            // Ocultar todos os conteúdos (com style inline para garantir)
-            document.querySelectorAll('.op-tab-content').forEach(content => {
-                content.classList.add('hidden');
-                content.style.display = 'none';
-            });
-            
-            // Ativar tab e conteúdo selecionado
-            if (tipo === 'identificacao') {
-                const tab = document.getElementById('opTabIdentificacao');
-                const content = document.getElementById('opIdentificacao');
-                if (tab) {
-                    tab.classList.add('active');
-                    tab.style.borderBottomColor = 'var(--accent-primary)';
-                }
-                if (content) {
-                    content.classList.remove('hidden');
-                    content.style.display = 'block';
-                }
-            } else if (tipo === 'batch') {
-                const tab = document.getElementById('opTabBatch');
-                const content = document.getElementById('opBatch');
-                if (tab) {
-                    tab.classList.add('active');
-                    tab.style.borderBottomColor = 'var(--accent-primary)';
-                }
-                if (content) {
-                    content.classList.remove('hidden');
-                    content.style.display = 'block';
-                }
-            } else if (tipo === 'historico') {
-                const tab = document.getElementById('opTabHistorico');
-                const content = document.getElementById('opHistorico');
-                if (tab) {
-                    tab.classList.add('active');
-                    tab.style.borderBottomColor = 'var(--accent-primary)';
-                }
-                if (content) {
-                    content.classList.remove('hidden');
-                    content.style.display = 'block';
-                }
-                
-                // Atualizar histórico quando abrir a tab
-                setTimeout(() => {
-                    if (typeof atualizarHistorico === 'function') {
-                        atualizarHistorico();
-                    } else {
-                        console.warn('⚠️ Função atualizarHistorico não encontrada');
-                    }
-                }, 50);
-            }
-            
+            const paineis = { folha: 'opFolha', identificacao: 'opIdentificacao', historico: 'opHistorico' };
+            const mostrar = (el, sim) => {
+                el.classList.toggle('hidden', !sim);
+                el.style.display = sim ? 'block' : 'none';
+            };
+            document.querySelectorAll('.op-tab-content').forEach(c => mostrar(c, c.id === paineis[tipo]));
+            // O Histórico é uma secção própria: não fica dentro de Registar
+            mostrar(document.getElementById('tabOperacoes'), tipo !== 'historico');
+            document.getElementById('mainTabOperacoes').classList.toggle('active', tipo !== 'historico');
+            document.getElementById('mainTabHistorico').classList.toggle('active', tipo === 'historico');
+            if (tipo === 'folha') atualizarDiaDaFolha();
+            if (tipo === 'historico') setTimeout(atualizarHistorico, 50);
             sincronizarSeparadores();
         };
 
         // ==========================================
-        // FUNÇÕES BATCH
+        // FOLHA DE REGISTO (v5.6.0)
+        // Um serviço com vários artigos, ou um artigo com vários serviços.
+        // Substitui o formulário de registo novo e o batch: uma linha é um registo.
         // ==========================================
-        
-        let batchArtigos = []; // Array para armazenar artigos temporariamente
-        let batchContador = 0;
-        
-        window.adicionarLinhaArtigo = function() {
-            const container = document.getElementById('batchArtigosContainer');
-            const vazio = document.getElementById('batchArtigosVazio');
-            
-            if (vazio) vazio.style.display = 'none';
-            
-            batchContador++;
-            const id = `batch-artigo-${batchContador}`;
-            
-            const linha = document.createElement('div');
-            linha.id = id;
-            linha.style.cssText = 'display: grid; grid-template-columns: 2fr 2fr 1fr 1fr 2fr auto; gap: 0.75rem; align-items: start; padding: 0.75rem; background: var(--bg-secondary); border-radius: var(--radius-md); border-left: 3px solid var(--accent-primary);';
-            
-            linha.innerHTML = `
-                <div class="form-group" data-estilo="margin: 0;">
-                    <label for="${id}-codigo" data-estilo="font-size: 0.85rem; margin-bottom: 0.25rem; display: block;">Código Artigo <span class="required">*</span></label>
-                    <input type="text" class="batch-artigo-codigo form-control" id="${id}-codigo" list="artigosList" placeholder="Código" required>
-                    <small class="batch-artigo-hint" data-estilo="color: var(--text-muted); font-size: 0.75rem; display: block; min-height: 1.2em; margin-top: 0.25rem;"></small>
-                </div>
-                <div class="form-group" data-estilo="margin: 0;">
-                    <label for="${id}-armazem" data-estilo="font-size: 0.85rem; margin-bottom: 0.25rem; display: block;">Armazém <span class="required">*</span></label>
-                    <input type="text" id="${id}-armazem" class="batch-artigo-armazem form-control" readonly data-estilo="background: var(--bg-card); cursor: not-allowed;">
-                    <small data-estilo="display: block; min-height: 1.2em; margin-top: 0.25rem;">&nbsp;</small>
-                </div>
-                <div class="form-group" data-estilo="margin: 0;">
-                    <label for="${id}-tag" data-estilo="font-size: 0.85rem; margin-bottom: 0.25rem; display: block;">ID Tag <span class="required hidden batch-artigo-tag-marca">*</span></label>
-                    <input type="text" id="${id}-tag" class="batch-artigo-tag form-control" placeholder="Tag">
-                    <small class="batch-artigo-tag-hint hidden" data-estilo="display: block; min-height: 1.2em; margin-top: 0.25rem; color: var(--text-muted); font-size: 0.75rem;">Obrigatório para este tipo de erro</small>
-                </div>
-                <div class="form-group" data-estilo="margin: 0;">
-                    <label for="${id}-qtd" data-estilo="font-size: 0.85rem; margin-bottom: 0.25rem; display: block;">Qtd Kanbans <span class="required">*</span></label>
-                    <input type="number" id="${id}-qtd" class="batch-artigo-qtd form-control" min="1" value="1" required data-estilo="width: 80px;">
-                    <small data-estilo="display: block; min-height: 1.2em; margin-top: 0.25rem;">&nbsp;</small>
-                </div>
-                <div class="form-group" data-estilo="margin: 0;">
-                    <label for="${id}-obs" data-estilo="font-size: 0.85rem; margin-bottom: 0.25rem; display: block;">Observação</label>
-                    <input type="text" id="${id}-obs" class="batch-artigo-obs form-control" placeholder="Notas (opcional)">
-                    <small data-estilo="display: block; min-height: 1.2em; margin-top: 0.25rem;">&nbsp;</small>
-                </div>
-                <div data-estilo="margin-top: 1.75rem;">
-                    <button type="button" data-acao="removerLinhaArtigo" data-arg="${escapeHTML(id)}" data-estilo="background: var(--accent-danger); color: white; border: none; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 1.25rem; height: 38px;" title="Remover" aria-label="Remover linha">
-                        🗑️
-                    </button>
-                </div>
-            `;
-            
-            container.appendChild(linha);
-            atualizarCamposIdTagBatchArtigos();
-            
-            const input = linha.querySelector('.batch-artigo-codigo');
-            
-            // Event listener para auto-completar
-            input.addEventListener('input', function() {
-                const codigo = this.value.trim();
-                const artigo = encontrarArtigo(codigo);
-                const hint = linha.querySelector('.batch-artigo-hint');
-                const armazemInput = linha.querySelector('.batch-artigo-armazem');
-                
-                if (artigo) {
-                    hint.textContent = artigo.DESCRICAO_CODIGO || artigo.DESCRICAO || '';
-                    hint.style.color = 'var(--accent-success)';
-                    armazemInput.value = artigo.ARMAZEM || '';
-                } else {
-                    hint.textContent = codigo ? 'Artigo não encontrado' : '';
-                    hint.style.color = 'var(--accent-warning)';
-                    armazemInput.value = '';
-                }
-            });
-            
-            atualizarContadorBatch();
-        };
-        
-        window.removerLinhaArtigo = function(id) {
-            const linha = document.getElementById(id);
-            if (linha) {
-                linha.remove();
-                atualizarContadorBatch();
-                
-                // Mostrar mensagem vazia se não houver mais linhas
-                const container = document.getElementById('batchArtigosContainer');
-                const vazio = document.getElementById('batchArtigosVazio');
-                if (container && container.children.length === 0 && vazio) {
-                    vazio.style.display = 'block';
-                }
-            }
-        };
-        
-        function atualizarContadorBatch() {
-            const container = document.getElementById('batchArtigosContainer');
-            const contador = document.getElementById('batchContador');
-            if (container && contador) {
-                contador.textContent = container.children.length;
-            }
+
+        let folhaModo = 'artigos'; // 'artigos' | 'servicos'
+        let folhaContador = 0;
+        let folhaDataProposta = ''; // a data que a app pôs; se o operador a mudar, fica a dele
+        let folhaAGravar = false;
+        const FOLHA_HOJE_MAX = 50;
+
+        const corpoFolha = (modo = folhaModo) => document.getElementById(modo === 'artigos' ? 'folhaLinhasArtigos' : 'folhaLinhasServicos');
+        const plural = (n, um, muitos) => `${n.toLocaleString('pt-PT')} ${n === 1 ? um : muitos}`;
+
+        // O que cada modo procura nas referências, com os mesmos nomes de campos
+        function procurarNaFolha(modo, codigo) {
+            const ref = modo === 'artigos' ? encontrarArtigo(codigo) : encontrarServico(codigo);
+            if (!ref) return null;
+            return modo === 'artigos'
+                ? { codigo: String(ref.CODIGO), nome: ref.DESCRICAO_CODIGO || ref.DESCRICAO || String(ref.CODIGO), local: String(ref.ARMAZEM || '') }
+                : { codigo: String(ref.ID_Servico), nome: ref.Servico || '', local: ref.Local || '' };
         }
-        
-        window.processarBatch = async function() {
-            debugLog('📦 Processando batch...');
-            
-            // Validar campos comuns
-            const data = document.getElementById('batchData').value;
-            const utilizadorUUID = document.getElementById('batchUtilizador').value;
-            const servicoIdIntroduzido = document.getElementById('batchServicoId').value.trim();
-            const origem = document.getElementById('batchOrigem').value;
-            const tipoErro = document.getElementById('batchTipoErro').value;
-            const ultimoEstadoRFID = document.getElementById('batchUltimoEstadoRFID').value;
-            const exigeUltimoEstadoRFID = atualizarCampoUltimoEstadoRFID('batchTipoErro', 'batchUltimoEstadoRFIDGroup', 'batchUltimoEstadoRFID');
-            
-            debugLog('📋 Campos comuns:', { data, utilizadorUUID, servicoIdIntroduzido, origem, tipoErro, ultimoEstadoRFID });
-            
-            if (!data || !utilizadorUUID || !servicoIdIntroduzido || !origem || !tipoErro) {
-                mostrarAlerta('⚠️ Por favor, preencha todos os campos obrigatórios da secção "Informações Comuns"', 'warning');
-                return;
-            }
 
-            if (exigeUltimoEstadoRFID && !ultimoEstadoRFID) {
-                mostrarAlerta('⚠️ Ultimo Estado do RFID é obrigatório quando o Tipo de Erro é KB Perdido.', 'warning');
-                document.getElementById('batchUltimoEstadoRFID').focus();
-                return;
-            }
+        function configurarFolha() {
+            const folha = document.getElementById('opFolha');
+            folha.addEventListener('input', e => {
+                e.target.removeAttribute('aria-invalid');
+                document.getElementById('folhaEstado').textContent = '';
+                atualizarFolha();
+            });
+            // Só se diz que um código está errado depois de o operador o acabar de escrever
+            folha.addEventListener('change', e => {
+                const linha = e.target.closest('tr');
+                if (linha) linha.dataset.verificar = '1';
+                atualizarFolha();
+            });
+            // A app pode ficar aberta de um dia para o outro
+            window.addEventListener('focus', atualizarDiaDaFolha);
+            atualizarFolha();
+            atualizarDiaDaFolha();
+            mostrarGravadosHoje();
+        }
 
-            const exigeIdTag = atualizarCamposIdTagBatchArtigos();
-            
-            // Obter info do utilizador
-            const utilizadorSelect = document.getElementById('batchUtilizador');
-            const selectedOption = utilizadorSelect.options[utilizadorSelect.selectedIndex];
-            const utilizadorNome = selectedOption.dataset.nome || '';
-            const utilizadorEmail = selectedOption.dataset.email || '';
-            
-            debugLog('👤 Utilizador:', { utilizadorUUID, utilizadorNome, utilizadorEmail });
-            
-            // Obter info do serviço — tem de existir nas referências, tal como
-            // no registo individual (v5.5.0; antes o batch gravava qualquer ID)
-            const servico = encontrarServico(servicoIdIntroduzido);
-            if (tServicos.length > 0 && !servico) {
-                mostrarAlerta('⚠️ ID de Serviço não existe nas referências.\n\nSelecione um serviço da lista para que os registos fiquem associados à descrição e local corretos.', 'warning');
-                document.getElementById('batchServicoId').focus();
-                return;
+        function atualizarDiaDaFolha() {
+            const campo = document.getElementById('folhaData');
+            const hoje = formatarDataParaInput(new Date());
+            if (folhaDataProposta === hoje) return;
+            if (campo.value === folhaDataProposta) campo.value = hoje;
+            folhaDataProposta = hoje;
+            mostrarGravadosHoje();
+        }
+
+        function novaLinhaFolha(modo = folhaModo) {
+            const id = `folha-${++folhaContador}`;
+            const nome = modo === 'artigos' ? 'artigo' : 'serviço';
+            const linha = document.createElement('tr');
+            linha.id = id;
+            linha.innerHTML = `
+                <td class="c-cod campo" data-nome="${modo === 'artigos' ? 'Artigo' : 'Serviço'}"><input type="text" class="folha-codigo" list="${modo === 'artigos' ? 'artigosList' : 'servicosList'}" placeholder="Código" autocomplete="off" aria-label="Código do ${nome}" aria-describedby="${id}-desc"></td>
+                <td class="c-desc" id="${id}-desc"></td>
+                <td class="c-local"></td>
+                <td class="c-outro"></td>
+                <td class="c-erro"></td>
+                <td class="c-tag campo" data-nome="ID Tag"><input type="text" class="folha-tag" aria-label="ID Tag" autocomplete="off"></td>
+                <td class="c-qtd campo" data-nome="Kanbans"><input type="number" class="folha-qtd" min="1" step="1" value="1" inputmode="numeric" aria-label="Kanbans"></td>
+                <td class="c-obs campo" data-nome="Observação"><input type="text" class="folha-obs" aria-label="Observação" autocomplete="off"></td>
+                <td class="c-fim"><button type="button" class="folha-apagar" data-acao="apagarLinhaFolha" data-arg="${id}" aria-label="Apagar linha"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></td>`;
+            corpoFolha(modo).appendChild(linha);
+            return linha;
+        }
+
+        /** Lê uma linha. `usada`: tem alguma coisa escrita; `erros`: porque não se pode gravar */
+        function lerLinhaFolha(linha) {
+            const valor = c => linha.querySelector(c).value.trim();
+            const codigo = valor('.folha-codigo'), tag = valor('.folha-tag'), obs = valor('.folha-obs');
+            const campoQtd = linha.querySelector('.folha-qtd');
+            const qtd = campoQtd.validity.badInput ? null : lerQtdKanbans(campoQtd.value);
+            const usada = !!(codigo || tag || obs || qtd !== 1);
+            const ref = codigo ? procurarNaFolha(folhaModo, codigo) : null;
+            const erros = [];
+            if (usada) {
+                if (!codigo) erros.push(['.folha-codigo', 'Falta o código']);
+                else if (!ref && (folhaModo === 'artigos' || tServicos.length > 0)) erros.push(['.folha-codigo', `${codigo} não existe nas referências`]);
+                else if (folhaModo === 'artigos' && !ref.local) erros.push(['.folha-codigo', `${codigo} não tem armazém nas referências`]);
+                if (!tag && isTipoErroIdTagIlegivel(document.getElementById('folhaTipoErro').value, 'folhaTipoErro')) erros.push(['.folha-tag', 'Falta o ID Tag']);
+                if (qtd === null) erros.push(['.folha-qtd', 'Kanbans tem de ser um número inteiro, 1 ou mais']);
             }
-            const servicoId = servico ? String(servico.ID_Servico) : servicoIdIntroduzido;
-            const servicoNome = servico ? (servico.Servico || '') : servicoIdIntroduzido;
-            const local = servico ? (servico.Local || '') : '';
-            
-            debugLog('🏥 Serviço encontrado:', servico);
-            debugLog('🏥 Serviço processado:', { servicoId, servicoNome, local });
-            
-            // Coletar todos os artigos
-            const container = document.getElementById('batchArtigosContainer');
-            const linhas = [...container.children];
-            
-            debugLog('📦 Linhas de artigos encontradas:', linhas.length);
-            
+            return { linha, codigo, tag, obs, qtd, usada, ref, erros };
+        }
+
+        /** Descrições, erros, total e a linha vazia no fim, a partir do que está escrito */
+        function atualizarFolha() {
+            const corpo = corpoFolha();
+            const comum = document.getElementById(folhaModo === 'artigos' ? 'folhaServico' : 'folhaArtigo');
+            const refComum = procurarNaFolha(folhaModo === 'artigos' ? 'servicos' : 'artigos', comum.value.trim());
+            document.getElementById(comum.id + 'Hint').textContent = refComum
+                ? [refComum.nome, refComum.local].filter(Boolean).join(', ')
+                : comum.getAttribute('aria-invalid') === 'true' && comum.value.trim() ? 'Não existe nas referências' : '';
+            const selErro = document.getElementById('folhaTipoErro');
+            const nomeErro = selErro.value ? selErro.options[selErro.selectedIndex].textContent : '';
+
+            if (!corpo.lastElementChild || lerLinhaFolha(corpo.lastElementChild).usada) novaLinhaFolha();
+            const usadas = [...corpo.children].map(lerLinhaFolha).filter(l => {
+                const { linha, usada, ref, erros } = l;
+                if (!usada) delete linha.dataset.verificar;
+                const aMostrar = linha.dataset.verificar ? erros : [];
+                const texto = (classe, t) => { linha.querySelector(classe).textContent = t; };
+                texto('.c-desc', ref ? ref.nome : '');
+                texto('.c-local', ref ? ref.local : '');
+                texto('.c-outro', usada && refComum ? refComum.nome : '');
+                texto('.c-erro', usada ? nomeErro : '');
+                aMostrar.forEach(([, mensagem]) => {
+                    const aviso = document.createElement('span');
+                    aviso.className = 'folha-erro';
+                    aviso.textContent = mensagem;
+                    linha.querySelector('.c-desc').appendChild(aviso);
+                });
+                ['.folha-codigo', '.folha-tag', '.folha-qtd'].forEach(c =>
+                    linha.querySelector(c).setAttribute('aria-invalid', aMostrar.some(([campo]) => campo === c)));
+                linha.querySelector('.folha-apagar').classList.toggle('hidden', !usada);
+                l.porCorrigir = aMostrar.length > 0;
+                return usada;
+            });
+
+            const kanbans = usadas.reduce((t, l) => t + (l.qtd || 0), 0);
+            const porCorrigir = usadas.filter(l => l.porCorrigir).length;
+            document.getElementById('folhaResumo').textContent = usadas.length
+                ? `${plural(usadas.length, 'linha', 'linhas')} por gravar, ${plural(kanbans, 'kanban', 'kanbans')}` : 'Nada por gravar';
+            document.getElementById('folhaBarra').classList.toggle('por-gravar', usadas.length > 0);
+            document.getElementById('folhaLimpar').classList.toggle('hidden', usadas.length === 0);
+            document.getElementById('folhaGravar').textContent = usadas.length > 1 ? `Gravar ${usadas.length} linhas` : 'Gravar';
+            const estado = document.getElementById('folhaEstado');
+            if (porCorrigir && !estado.textContent.startsWith('Nada foi')) estado.textContent = `${plural(porCorrigir, 'linha', 'linhas')} por corrigir`;
+            return usadas;
+        }
+
+        window.mudarModoFolha = function(modo) {
+            folhaModo = modo;
+            const artigos = modo === 'artigos';
+            document.getElementById('folhaModoArtigos').setAttribute('aria-pressed', artigos);
+            document.getElementById('folhaModoServicos').setAttribute('aria-pressed', !artigos);
+            document.getElementById('folhaServicoGroup').classList.toggle('hidden', !artigos);
+            document.getElementById('folhaArtigoGroup').classList.toggle('hidden', artigos);
+            corpoFolha('artigos').classList.toggle('hidden', !artigos);
+            corpoFolha('servicos').classList.toggle('hidden', artigos);
+            document.querySelectorAll('#opFolha [data-artigos]').forEach(el => { el.textContent = el.dataset[modo]; });
+            document.getElementById('folhaEstado').textContent = '';
+            atualizarFolha();
+            mostrarGravadosHoje();
+        };
+
+        window.apagarLinhaFolha = function(id) {
+            document.getElementById(id)?.remove();
+            document.getElementById('folhaEstado').textContent = '';
+            atualizarFolha();
+            corpoFolha().lastElementChild.querySelector('.folha-codigo').focus();
+        };
+
+        /** Tira as linhas; os campos comuns ficam para as próximas */
+        window.limparFolha = function() {
+            corpoFolha().replaceChildren();
+            document.getElementById('folhaEstado').textContent = '';
+            atualizarFolha();
+            corpoFolha().firstElementChild.querySelector('.folha-codigo').focus();
+        };
+
+        /** O primeiro campo comum que falta ou não serve: { id, falta } ou null */
+        function campoComumEmFalta() {
+            const artigos = folhaModo === 'artigos';
+            const idComum = artigos ? 'folhaServico' : 'folhaArtigo';
+            const valor = id => document.getElementById(id).value.trim();
+            const exigeEstado = atualizarCampoUltimoEstadoRFID('folhaTipoErro', 'folhaUltimoEstadoRFIDGroup', 'folhaUltimoEstadoRFID');
+            const nome = artigos ? 'serviço' : 'artigo';
+            if (!valor(idComum)) return { id: idComum, falta: `falta o ${nome}` };
+            const ref = procurarNaFolha(artigos ? 'servicos' : 'artigos', valor(idComum));
+            if (!ref && (!artigos || tServicos.length > 0)) return { id: idComum, falta: `o ${nome} ${valor(idComum)} não existe nas referências` };
+            if (!artigos && !ref.local) return { id: idComum, falta: `o artigo ${valor(idComum)} não tem armazém nas referências` };
+            if (!valor('folhaTipoErro')) return { id: 'folhaTipoErro', falta: 'falta o tipo de erro' };
+            if (exigeEstado && !valor('folhaUltimoEstadoRFID')) return { id: 'folhaUltimoEstadoRFID', falta: 'falta o último estado do RFID' };
+            if (!valor('folhaOrigem')) return { id: 'folhaOrigem', falta: 'falta a origem' };
+            if (tUtilizadores.length > 0 && !valor('folhaUtilizador')) return { id: 'folhaUtilizador', falta: 'falta o utilizador' };
+            if (!valor('folhaData')) return { id: 'folhaData', falta: 'falta a data' };
+            return null;
+        }
+
+        /** Tudo ou nada: com uma linha por corrigir não grava nenhuma, e fica tudo como estava */
+        window.gravarFolha = async function() {
+            if (folhaAGravar) return;
+            const estado = document.getElementById('folhaEstado');
+            corpoFolha().querySelectorAll('tr').forEach(l => { l.dataset.verificar = '1'; });
+            estado.textContent = '';
+            const linhas = atualizarFolha();
             if (linhas.length === 0) {
-                mostrarAlerta('⚠️ Adicione pelo menos um artigo para processar o batch', 'warning');
+                estado.textContent = `Escreva um código de ${folhaModo === 'artigos' ? 'artigo' : 'serviço'} para começar.`;
+                corpoFolha().firstElementChild.querySelector('.folha-codigo').focus();
                 return;
             }
-            
-            const novos = [];
-            const errosDetalhados = [];
-            const agoraISO = new Date().toISOString();
-            
-            linhas.forEach((linha, index) => {
-                const codigoIntroduzido = linha.querySelector('.batch-artigo-codigo').value.trim();
-                const idTag = linha.querySelector('.batch-artigo-tag').value.trim();
-                const qtdKanbans = lerQtdKanbans(linha.querySelector('.batch-artigo-qtd').value);
-                const obsArtigo = linha.querySelector('.batch-artigo-obs').value.trim();
+            const comum = campoComumEmFalta();
+            if (comum) {
+                const campo = document.getElementById(comum.id);
+                campo.setAttribute('aria-invalid', 'true');
+                atualizarFolha();
+                estado.textContent = `Nada foi gravado: ${comum.falta}`;
+                campo.focus();
+                return;
+            }
+            const erradas = linhas.filter(l => l.erros.length > 0);
+            if (erradas.length > 0) {
+                estado.textContent = `Nada foi gravado: ${plural(erradas.length, 'linha', 'linhas')} por corrigir`;
+                erradas[0].linha.querySelector(erradas[0].erros[0][0]).focus();
+                return;
+            }
 
-                // Mesma procura do registo individual: aceita o código sem os
-                // zeros à esquerda e grava a forma canónica das referências
-                const artigo = encontrarArtigo(codigoIntroduzido);
-                const armazem = artigo ? String(artigo.ARMAZEM || '') : '';
-
-                if (!codigoIntroduzido) {
-                    errosDetalhados.push(`Artigo ${index + 1}: Código em falta`);
-                    return;
-                }
-                if (!artigo || !armazem) {
-                    errosDetalhados.push(`Artigo ${index + 1}: Código "${codigoIntroduzido}" não existe nas referências`);
-                    return;
-                }
-                if (qtdKanbans === null) {
-                    errosDetalhados.push(`Artigo ${index + 1}: Qtd Kanbans tem de ser um número inteiro maior que zero`);
-                    return;
-                }
-                if (exigeIdTag && !idTag) {
-                    errosDetalhados.push(`Artigo ${index + 1}: ID Tag é obrigatório quando o Tipo de Erro é "ID Tag ilegível ou em falta"`);
-                    return;
-                }
-
-                novos.push({
+            const valor = id => document.getElementById(id).value.trim();
+            const artigos = folhaModo === 'artigos';
+            const codigoComum = valor(artigos ? 'folhaServico' : 'folhaArtigo');
+            // Sem folha T_Servicos aceita-se o ID como foi escrito
+            const semRef = codigo => ({ codigo, nome: codigo, local: '' });
+            const refComum = procurarNaFolha(artigos ? 'servicos' : 'artigos', codigoComum) || semRef(codigoComum);
+            const utilizador = document.getElementById('folhaUtilizador').selectedOptions[0];
+            const agora = new Date(), agoraISO = agora.toISOString();
+            const novos = linhas.map((l, i) => {
+                const daLinha = l.ref || semRef(l.codigo);
+                const [servico, artigo] = artigos ? [refComum, daLinha] : [daLinha, refComum];
+                return {
                     uuid: gerarUUID(),
-                    id: Date.now() + novos.length, // Evitar IDs duplicados
+                    id: agora.getTime() + i, // sem IDs repetidos
                     timestamp: agoraISO,
                     dataModificacao: agoraISO,
-                    data: data,
-                    utilizadorUUID: utilizadorUUID,
-                    utilizadorNome: utilizadorNome,
-                    utilizadorEmail: utilizadorEmail,
-                    servicoId: servicoId,
-                    servico: servicoNome,
-                    local: local,
-                    artigo: String(artigo.CODIGO),
-                    artigoDescricao: artigo.DESCRICAO_CODIGO || artigo.DESCRICAO || String(artigo.CODIGO),
-                    idTag: idTag,
-                    armazem: armazem,
-                    origem: origem,
-                    qtdKanbans: qtdKanbans,
-                    tipoErro: tipoErro,
-                    ultimoEstadoRFID: exigeUltimoEstadoRFID ? ultimoEstadoRFID : '',
-                    obs: obsArtigo
-                });
+                    data: valor('folhaData'),
+                    utilizadorUUID: valor('folhaUtilizador'),
+                    utilizadorNome: utilizador?.dataset.nome || '',
+                    utilizadorEmail: utilizador?.dataset.email || '',
+                    servicoId: servico.codigo,
+                    servico: servico.nome,
+                    local: servico.local,
+                    artigo: artigo.codigo,
+                    artigoDescricao: artigo.nome,
+                    idTag: l.tag,
+                    armazem: artigo.local,
+                    origem: valor('folhaOrigem'),
+                    qtdKanbans: l.qtd,
+                    tipoErro: valor('folhaTipoErro'),
+                    ultimoEstadoRFID: valor('folhaUltimoEstadoRFID'), // vazio se não for KB Perdido
+                    obs: l.obs
+                };
             });
 
-            if (await gravarBatch(novos, errosDetalhados, `${novos.length} artigo(s) adicionado(s).`)) {
-                limparBatch();
+            const duplicados = contarDuplicadosBatch(novos);
+            if (duplicados > 0 && !confirm(`⚠️ AVISO DE DUPLICADO\n\n${duplicados} de ${novos.length} linha(s) repetem um registo já existente (mesma data, serviço, artigo, quantidade, origem e tipo de erro).\n\nDeseja adicionar mesmo assim?`)) {
+                estado.textContent = 'Nada foi gravado';
+                return;
+            }
+
+            const corpo = corpoFolha(); // o operador pode mudar de modo enquanto grava
+            const botao = document.getElementById('folhaGravar');
+            folhaAGravar = botao.disabled = true;
+            try {
+                registos.push(...novos);
+                if (!(await salvarDados())) {
+                    // Não ficou em disco: sai da memória, e as linhas ficam na folha
+                    const falhados = new Set(novos);
+                    registos = registos.filter(r => !falhados.has(r));
+                    estado.textContent = 'Nada foi gravado';
+                    atualizarInterface();
+                    return;
+                }
+                linhas.forEach(l => l.linha.remove());
+                atualizarDiaDaFolha();
+                atualizarInterface();
+                atualizarFolha();
+                estado.textContent = `${plural(novos.length, 'linha gravada', 'linhas gravadas')} às ${agora.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}`;
+                if (corpo === corpoFolha()) corpo.lastElementChild.querySelector('.folha-codigo').focus();
+            } finally {
+                folhaAGravar = botao.disabled = false;
             }
         };
 
         /**
          * Lê uma quantidade de kanbans escrita pelo operador.
-         * @param {*} valor
-         * @returns {number|null} inteiro ≥ 1, ou null se o valor não serve
-         *   (vazio, zero, negativo, decimal, texto). Antes da v5.5.0 o batch
-         *   usava `parseInt(valor) || 1`, que gravava quantidades negativas e
-         *   transformava em silêncio um campo vazio/zero em 1.
+         * @returns {number|null} inteiro ≥ 1, ou null se não serve (vazio, zero, negativo, decimal, texto)
          */
         function lerQtdKanbans(valor) {
             const texto = String(valor ?? '').trim();
@@ -3940,10 +3925,7 @@
             return n >= 1 ? n : null;
         }
 
-        /**
-         * Quantos registos de `novos` repetem um registo já gravado ou outro
-         * do mesmo batch (mesmos campos que validarDuplicados compara).
-         */
+        /** Quantos de `novos` repetem um registo gravado ou outro da mesma folha (campos de validarDuplicados) */
         function contarDuplicadosBatch(novos) {
             const chave = r => [r.data, r.servicoId, r.artigo, r.armazem, r.qtdKanbans, r.origem, r.tipoErro].join('\u0001');
             const vistos = new Set();
@@ -3956,373 +3938,27 @@
             return duplicados;
         }
 
-        /**
-         * Passo final comum aos dois modos de batch (v5.5.0): tudo ou nada.
-         * Com uma linha inválida não grava nenhuma e deixa o formulário como
-         * está, para o operador corrigir — antes gravava as linhas válidas e
-         * limpava o formulário, perdendo as inválidas sem as mostrar de novo.
-         * Avisa de duplicados, como o registo individual.
-         * @returns {Promise<boolean>} true se os registos ficaram gravados
-         */
-        async function gravarBatch(novos, errosDetalhados, resumo) {
-            if (errosDetalhados.length > 0) {
-                mostrarAlerta(`❌ Batch não gravado — corrija ${errosDetalhados.length} linha(s):\n${errosDetalhados.join('\n')}`, 'error', 15000);
-                return false;
-            }
-
-            const duplicados = contarDuplicadosBatch(novos);
-            if (duplicados > 0 && !confirm(`⚠️ AVISO DE DUPLICADO\n\n${duplicados} de ${novos.length} linha(s) repetem um registo já existente (mesma data, serviço, artigo, quantidade, origem e tipo de erro).\n\nDeseja adicionar mesmo assim?`)) {
-                return false;
-            }
-
-            registos.push(...novos);
-            const gravado = await salvarDados();
-            if (gravado) {
-                mostrarAlerta(`✅ Batch processado com sucesso! ${resumo}`, 'success');
-            } else {
-                // Gravação falhou: reverter os registos deste batch em memória
-                // para não ficarem "adicionados" sem terem sido persistidos
-                const falhados = new Set(novos);
-                registos = registos.filter(r => !falhados.has(r));
-            }
-            await atualizarInterface();
-            return gravado;
-        }
-        
-        window.limparBatch = function() {
-            const container = document.getElementById('batchArtigosContainer');
-            if (container) {
-                container.innerHTML = '';
-            }
-            
-            const vazio = document.getElementById('batchArtigosVazio');
-            if (vazio) vazio.style.display = 'block';
-            
-            // Limpar campos comuns
-            document.getElementById('batchData').value = '';
-            document.getElementById('batchUtilizador').value = '';
-            document.getElementById('batchServicoId').value = '';
-            document.getElementById('batchOrigem').value = '';
-            document.getElementById('batchTipoErro').value = '';
-            document.getElementById('batchUltimoEstadoRFID').value = '';
-            atualizarCampoUltimoEstadoRFID('batchTipoErro', 'batchUltimoEstadoRFIDGroup', 'batchUltimoEstadoRFID');
-            atualizarCamposIdTagBatchArtigos();
-            
-            atualizarContadorBatch();
-        };
-
-        // =====================================================
-        // BATCH POR SERVIÇOS - Modo B (v4.7.0)
-        // Mesmo artigo → múltiplos serviços diferentes
-        // =====================================================
-        
-        let batchSvcContador = 0;
-        let batchModoAtual = 'artigos'; // 'artigos' | 'servicos'
-
-        window.mudarModoBatch = function(modo) {
-            batchModoAtual = modo;
-            document.getElementById('batchModeArtigos').setAttribute('aria-pressed', modo === 'artigos');
-            document.getElementById('batchModeServicos').setAttribute('aria-pressed', modo === 'servicos');
-            
-            const btnArtigos = document.getElementById('batchModeArtigos');
-            const btnServicos = document.getElementById('batchModeServicos');
-            const panelArtigos = document.getElementById('batchPanelArtigos');
-            const panelServicos = document.getElementById('batchPanelServicos');
-            
-            if (modo === 'artigos') {
-                // Ativar botão Artigos
-                btnArtigos.style.background = 'var(--accent-primary)';
-                btnArtigos.style.color = 'white';
-                btnArtigos.style.borderColor = 'var(--accent-primary)';
-                // Desativar botão Serviços
-                btnServicos.style.background = 'var(--bg-card)';
-                btnServicos.style.color = 'var(--text-secondary)';
-                btnServicos.style.borderColor = 'var(--border)';
-                // Mostrar/ocultar painéis
-                panelArtigos.style.display = 'block';
-                panelServicos.style.display = 'none';
-            } else {
-                // Ativar botão Serviços
-                btnServicos.style.background = 'var(--accent-primary)';
-                btnServicos.style.color = 'white';
-                btnServicos.style.borderColor = 'var(--accent-primary)';
-                // Desativar botão Artigos
-                btnArtigos.style.background = 'var(--bg-card)';
-                btnArtigos.style.color = 'var(--text-secondary)';
-                btnArtigos.style.borderColor = 'var(--border)';
-                // Mostrar/ocultar painéis
-                panelArtigos.style.display = 'none';
-                panelServicos.style.display = 'block';
-                
-                // Popular selects do novo painel se necessário
-                popularBatchSvcUtilizadores();
-                popularBatchSvcOrigens();
-                popularBatchSvcErros();
-                popularBatchSvcArtigos();
-            }
-        };
-
-        function popularBatchSvcUtilizadores() {
-            const select = document.getElementById('batchSvcUtilizador');
-            if (!select) return;
-            select.innerHTML = '<option value="">Selecione o utilizador...</option>';
-            tUtilizadores.forEach(u => {
-                const option = document.createElement('option');
-                option.value = u.UUID;
-                option.textContent = u.Nome;
-                option.dataset.nome = u.Nome;
-                // email removido v4.9.8 — campo não existe na nova estrutura T_Utilizadores
-                select.appendChild(option);
-            });
+        /** Os registos criados hoje, do mais recente para o mais antigo, nas colunas da folha */
+        function mostrarGravadosHoje() {
+            const hoje = formatarDataParaInput(new Date());
+            const quando = r => new Date(r.timestamp || NaN);
+            const deHoje = registos.filter(r => { const d = quando(r); return !isNaN(d) && formatarDataParaInput(d) === hoje; })
+                .sort((a, b) => quando(b) - quando(a));
+            const artigos = folhaModo === 'artigos';
+            document.getElementById('folhaHoje').innerHTML = deHoje.slice(0, FOLHA_HOJE_MAX).map(r => {
+                const erro = encontrarErro(r.tipoErro);
+                const colunas = [
+                    ['cod', artigos ? r.artigo : r.servicoId], ['desc', artigos ? r.artigoDescricao : r.servico],
+                    ['local', artigos ? r.armazem : r.local], ['outro', artigos ? r.servico : r.artigoDescricao],
+                    ['erro', erro ? (erro.Descricao || erro.descricao) : r.tipoErro], ['tag', r.idTag], ['qtd', r.qtdKanbans || 1], ['obs', r.obs],
+                    ['fim', quando(r).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })]
+                ];
+                return `<tr>${colunas.map(([c, v]) => `<td class="c-${c}">${escapeHTML(String(v ?? ''))}</td>`).join('')}</tr>`;
+            }).join('');
+            document.getElementById('folhaHojeNota').textContent = deHoje.length === 0 ? 'Ainda não há registos gravados hoje.'
+                : deHoje.length > FOLHA_HOJE_MAX ? `Mais ${plural(deHoje.length - FOLHA_HOJE_MAX, 'registo', 'registos')} no Histórico.` : '';
         }
 
-        function popularBatchSvcOrigens() {
-            const select = document.getElementById('batchSvcOrigem');
-            if (!select) return;
-            select.innerHTML = '<option value="">Selecione...</option>';
-            const origensAtivas = obterOrigensAtivas();
-            origensAtivas.forEach(o => {
-                const option = document.createElement('option');
-                option.value = o.Nome;
-                option.textContent = o.Nome;
-                select.appendChild(option);
-            });
-        }
-
-        function popularBatchSvcErros() {
-            const select = document.getElementById('batchSvcTipoErro');
-            if (!select) return;
-            select.innerHTML = '<option value="">Selecione o tipo de erro...</option>';
-            tErros.forEach(e => {
-                const option = document.createElement('option');
-                option.value = e.Codigo || e.codigo;
-                option.textContent = e.Descricao || e.descricao;
-                select.appendChild(option);
-            });
-            atualizarCampoUltimoEstadoRFID('batchSvcTipoErro', 'batchSvcUltimoEstadoRFIDGroup', 'batchSvcUltimoEstadoRFID');
-        }
-
-        function popularBatchSvcArtigos() {
-            // As opções vêm da lista partilhada artigosList (ver popularDataLists)
-            // Auto-completar armazém quando artigo é selecionado
-            const input = document.getElementById('batchSvcArtigo');
-            if (input && !input._svcListenerAdded) {
-                input._svcListenerAdded = true;
-                input.addEventListener('input', function() {
-                    const codigo = this.value.trim();
-                    const artigo = encontrarArtigo(codigo);
-                    const hint = document.getElementById('batchSvcArtigoHint');
-                    const armazem = document.getElementById('batchSvcArmazem');
-                    if (artigo) {
-                        if (hint) { hint.textContent = `✓ ${artigo.DESCRICAO_CODIGO || artigo.DESCRICAO || ''}`; hint.style.color = 'var(--accent-success)'; }
-                        if (armazem) armazem.value = artigo.ARMAZEM || '';
-                    } else {
-                        if (hint) { hint.textContent = codigo ? '⚠ Artigo não encontrado' : ''; hint.style.color = 'var(--accent-warning)'; }
-                        if (armazem) armazem.value = '';
-                    }
-                });
-            }
-        }
-
-        window.adicionarLinhaServico = function() {
-            const container = document.getElementById('batchServicosContainer');
-            const vazio = document.getElementById('batchServicosVazio');
-            if (vazio) vazio.style.display = 'none';
-            
-            batchSvcContador++;
-            const id = `batch-svc-${batchSvcContador}`;
-            
-            const linha = document.createElement('div');
-            linha.id = id;
-            linha.style.cssText = 'display: grid; grid-template-columns: 2fr 1fr auto; gap: 0.75rem; align-items: start; padding: 0.75rem; background: var(--bg-secondary); border-radius: var(--radius-md); border-left: 3px solid #C79A00;';
-            
-            linha.innerHTML = `
-                <div class="form-group" data-estilo="margin: 0;">
-                    <label for="${id}-servico" data-estilo="font-size: 0.85rem; margin-bottom: 0.25rem; display: block;">ID Serviço <span class="required">*</span></label>
-                    <input type="text" class="batch-svc-id form-control" id="${id}-servico" list="servicosList" placeholder="ID do serviço" required>
-                    <small class="batch-svc-hint" data-estilo="color: var(--text-muted); font-size: 0.75rem; display: block; min-height: 1.2em; margin-top: 0.25rem;"></small>
-                </div>
-                <div class="form-group" data-estilo="margin: 0;">
-                    <label for="${id}-qtd" data-estilo="font-size: 0.85rem; margin-bottom: 0.25rem; display: block;">Qtd Kanbans <span class="required">*</span></label>
-                    <input type="number" id="${id}-qtd" class="batch-svc-qtd form-control" min="1" value="1" required data-estilo="width: 100%;">
-                    <small data-estilo="display: block; min-height: 1.2em; margin-top: 0.25rem;">&nbsp;</small>
-                </div>
-                <div data-estilo="margin-top: 1.75rem;">
-                    <button type="button" data-acao="removerLinhaServico" data-arg="${escapeHTML(id)}" data-estilo="background: var(--accent-danger); color: white; border: none; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 1.25rem; height: 38px;" title="Remover" aria-label="Remover linha">
-                        🗑️
-                    </button>
-                </div>
-            `;
-            
-            container.appendChild(linha);
-            
-            const input = linha.querySelector('.batch-svc-id');
-            
-            // Event listener para auto-completar nome do serviço
-            input.addEventListener('input', function() {
-                const id = this.value.trim();
-                const servico = encontrarServico(id);
-                const hint = linha.querySelector('.batch-svc-hint');
-                if (servico) {
-                    hint.textContent = `✓ ${servico.Servico}${servico.Local ? ' - ' + servico.Local : ''}`;
-                    hint.style.color = 'var(--accent-success)';
-                } else {
-                    hint.textContent = id ? '⚠ Serviço não encontrado' : '';
-                    hint.style.color = 'var(--accent-warning)';
-                }
-            });
-            
-            atualizarCampoUltimoEstadoRFID('batchSvcTipoErro', 'batchSvcUltimoEstadoRFIDGroup', 'batchSvcUltimoEstadoRFID');
-            atualizarContadorBatchServicos();
-        };
-
-        window.removerLinhaServico = function(id) {
-            const linha = document.getElementById(id);
-            if (linha) {
-                linha.remove();
-                atualizarContadorBatchServicos();
-                const container = document.getElementById('batchServicosContainer');
-                const vazio = document.getElementById('batchServicosVazio');
-                if (container && container.children.length === 0 && vazio) {
-                    vazio.style.display = 'block';
-                }
-            }
-        };
-
-        function atualizarContadorBatchServicos() {
-            const container = document.getElementById('batchServicosContainer');
-            const contador = document.getElementById('batchServicosContador');
-            if (container && contador) {
-                contador.textContent = container.children.length;
-            }
-        }
-
-        window.processarBatchServicos = async function() {
-            debugLog('🏥 Processando batch por serviços...');
-            
-            const data = document.getElementById('batchSvcData').value;
-            const utilizadorSelect = document.getElementById('batchSvcUtilizador');
-            const utilizadorUUID = utilizadorSelect.value;
-            const artigoIntroduzido = document.getElementById('batchSvcArtigo').value.trim();
-            const idTag = document.getElementById('batchSvcIdTag').value.trim();
-            const origem = document.getElementById('batchSvcOrigem').value;
-            const tipoErro = document.getElementById('batchSvcTipoErro').value;
-            const ultimoEstadoRFID = document.getElementById('batchSvcUltimoEstadoRFID').value;
-            const exigeUltimoEstadoRFID = atualizarCampoUltimoEstadoRFID('batchSvcTipoErro', 'batchSvcUltimoEstadoRFIDGroup', 'batchSvcUltimoEstadoRFID');
-            
-            if (!data || !utilizadorUUID || !artigoIntroduzido || !origem || !tipoErro) {
-                mostrarAlerta('⚠️ Por favor, preencha todos os campos obrigatórios da secção "Informações Comuns"', 'warning');
-                return;
-            }
-
-            if (exigeUltimoEstadoRFID && !ultimoEstadoRFID) {
-                mostrarAlerta('⚠️ Ultimo Estado do RFID é obrigatório quando o Tipo de Erro é KB Perdido.', 'warning');
-                document.getElementById('batchSvcUltimoEstadoRFID').focus();
-                return;
-            }
-
-            const exigeIdTag = atualizarCampoIdTagObrigatorio('batchSvcTipoErro', 'batchSvcIdTag', 'batchSvcIdTagRequiredMark', 'batchSvcIdTagHint');
-            if (exigeIdTag && !idTag) {
-                mostrarAlerta('⚠️ ID Tag é obrigatório quando o Tipo de Erro é "ID Tag ilegível ou em falta".', 'warning');
-                document.getElementById('batchSvcIdTag').focus();
-                return;
-            }
-
-            // Forma canónica das referências (aceita o código sem zeros à esquerda)
-            const artigoObj = encontrarArtigo(artigoIntroduzido);
-            const armazem = artigoObj ? String(artigoObj.ARMAZEM || '') : '';
-            if (!artigoObj || !armazem) {
-                mostrarAlerta('⚠️ Artigo não reconhecido ou armazém em falta. Certifique-se que o artigo existe no ficheiro de referência.', 'warning');
-                document.getElementById('batchSvcArtigo').focus();
-                return;
-            }
-            const artigo = String(artigoObj.CODIGO);
-            const artigoDescricao = artigoObj.DESCRICAO_CODIGO || artigoObj.DESCRICAO || artigo;
-            
-            const selectedOption = utilizadorSelect.options[utilizadorSelect.selectedIndex];
-            const utilizadorNome = selectedOption.dataset.nome || '';
-            const utilizadorEmail = selectedOption.dataset.email || '';
-            
-            const container = document.getElementById('batchServicosContainer');
-            const linhas = [...container.children];
-            
-            if (linhas.length === 0) {
-                mostrarAlerta('⚠️ Adicione pelo menos um serviço para processar o batch', 'warning');
-                return;
-            }
-            
-            const novos = [];
-            const errosDetalhados = [];
-            const agoraISO = new Date().toISOString();
-            
-            linhas.forEach((linha, index) => {
-                const servicoIdIntroduzido = linha.querySelector('.batch-svc-id').value.trim();
-                const qtdKanbans = lerQtdKanbans(linha.querySelector('.batch-svc-qtd').value);
-                
-                if (!servicoIdIntroduzido) {
-                    errosDetalhados.push(`Serviço ${index + 1}: ID em falta`);
-                    return;
-                }
-
-                // O serviço tem de existir nas referências, como no registo individual
-                const servicoObj = encontrarServico(servicoIdIntroduzido);
-                if (tServicos.length > 0 && !servicoObj) {
-                    errosDetalhados.push(`Serviço ${index + 1}: ID "${servicoIdIntroduzido}" não existe nas referências`);
-                    return;
-                }
-                if (qtdKanbans === null) {
-                    errosDetalhados.push(`Serviço ${index + 1}: Qtd Kanbans tem de ser um número inteiro maior que zero`);
-                    return;
-                }
-                
-                novos.push({
-                    uuid: gerarUUID(),
-                    id: Date.now() + novos.length,
-                    timestamp: agoraISO,
-                    dataModificacao: agoraISO,
-                    data: data,
-                    utilizadorUUID: utilizadorUUID,
-                    utilizadorNome: utilizadorNome,
-                    utilizadorEmail: utilizadorEmail,
-                    servicoId: servicoObj ? String(servicoObj.ID_Servico) : servicoIdIntroduzido,
-                    servico: servicoObj ? (servicoObj.Servico || '') : servicoIdIntroduzido,
-                    local: servicoObj ? (servicoObj.Local || '') : '',
-                    artigo: artigo,
-                    artigoDescricao: artigoDescricao,
-                    idTag: idTag,
-                    armazem: armazem,
-                    origem: origem,
-                    qtdKanbans: qtdKanbans,
-                    tipoErro: tipoErro,
-                    ultimoEstadoRFID: exigeUltimoEstadoRFID ? ultimoEstadoRFID : '',
-                    obs: `Batch serviços - registo ${novos.length + 1}`
-                });
-            });
-
-            if (await gravarBatch(novos, errosDetalhados, `${novos.length} serviço(s) registado(s) para o artigo ${artigo}.`)) {
-                limparBatchServicos();
-            }
-        };
-
-        window.limparBatchServicos = function() {
-            const container = document.getElementById('batchServicosContainer');
-            if (container) container.innerHTML = '';
-            const vazio = document.getElementById('batchServicosVazio');
-            if (vazio) vazio.style.display = 'block';
-            
-            // Limpar campos comuns do modo serviços
-            const fields = ['batchSvcData', 'batchSvcUtilizador', 'batchSvcArtigo', 'batchSvcArmazem', 'batchSvcIdTag', 'batchSvcOrigem', 'batchSvcTipoErro', 'batchSvcUltimoEstadoRFID'];
-            fields.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.value = '';
-            });
-            const hint = document.getElementById('batchSvcArtigoHint');
-            if (hint) hint.textContent = '';
-            atualizarCampoUltimoEstadoRFID('batchSvcTipoErro', 'batchSvcUltimoEstadoRFIDGroup', 'batchSvcUltimoEstadoRFID');
-            atualizarCampoIdTagObrigatorio('batchSvcTipoErro', 'batchSvcIdTag', 'batchSvcIdTagRequiredMark', 'batchSvcIdTagHint');
-            
-            atualizarContadorBatchServicos();
-        };
 
         // Função para mostrar citação aleatória
         function mostrarCitacao() {
@@ -4415,9 +4051,8 @@
             // Atualizar indicador visual da tab Gestão de Dados
             atualizarIndicadorTabGestao();
 
-            // Garantir estado inicial correcto: Identificação visível, Batch e Histórico ocultos
-            // (fix v4.9.7: evita que o Histórico apareça como tab activa no arranque)
-            mudarOpTab('identificacao');
+            configurarFolha();
+            mudarOpTab('folha');
 
             pedirArmazenamentoPersistente();
             window.__appPronta = true; // arranque completo (usado nos testes)
@@ -4611,7 +4246,7 @@
             anunciarAviso(mensagem);
             alertDiv.classList.remove('hidden');
             // O lugar do aviso é em Gestão dos Dados: noutro separador não se via,
-            // nem «Batch não gravado». Aí mostra-se por cima da página (v5.5.0)
+            // nem se dava pelo erro. Aí mostra-se por cima da página (v5.5.0)
             const flutuante = document.getElementById('avisoFlutuante');
             flutuante.className = `${alertDiv.className} aviso-flutuante`;
             flutuante.innerHTML = alertDiv.innerHTML;
@@ -5350,6 +4985,18 @@
             atualizarIndicadorTabGestao();
         }
 
+        /** «hoje, 09:12», «ontem, 18:30», «12/09/2026» ou «nenhum» */
+        function quandoFoi(timestamp) {
+            const d = new Date(timestamp || NaN);
+            if (isNaN(d)) return 'nenhum';
+            const ontem = new Date();
+            ontem.setDate(ontem.getDate() - 1);
+            const dia = formatarDataParaInput(d);
+            const hora = d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+            return dia === formatarDataParaInput(new Date()) ? `hoje, ${hora}`
+                : dia === formatarDataParaInput(ontem) ? `ontem, ${hora}` : d.toLocaleDateString('pt-PT');
+        }
+
         function atualizarIndicadorTabGestao() {
             const tabGestao = document.getElementById('mainTabGestao');
             if (!tabGestao) return;
@@ -5359,6 +5006,7 @@
             
             // Verificar timestamp do último backup
             const lastBackup = dataUltimoBackup();
+            document.getElementById('cabecalhoBackup').textContent = `Backup em ficheiro: ${quandoFoi(lastBackup)}`;
             let backupRecente = false;
             let horasDesdeBackup = null;
             
@@ -5377,15 +5025,15 @@
             if (referenciasCarregadas && backupRecente) {
                 // Verde: referências + backup em ficheiro há menos de 7 dias
                 tabGestao.classList.add('tab-status-success');
-                tabGestao.setAttribute('aria-label', 'Gestão dos Dados: referências carregadas e backup em ficheiro recente');
+                tabGestao.setAttribute('aria-label', 'Dados: referências carregadas e backup em ficheiro recente');
             } else if (referenciasCarregadas && !backupRecente) {
                 // Amarelo: referências OK, mas sem backup em ficheiro nos últimos 7 dias
                 tabGestao.classList.add('tab-status-warning');
-                tabGestao.setAttribute('aria-label', 'Gestão dos Dados: falta um backup em ficheiro nos últimos 7 dias');
+                tabGestao.setAttribute('aria-label', 'Dados: falta um backup em ficheiro nos últimos 7 dias');
             } else {
                 // Vermelho: Sem referências e sem backup recente
                 tabGestao.classList.add('tab-status-danger');
-                tabGestao.setAttribute('aria-label', 'Gestão dos Dados: faltam os dados de referência');
+                tabGestao.setAttribute('aria-label', 'Dados: faltam os dados de referência');
             }
         }
 
@@ -5467,8 +5115,7 @@
                 artigosList.appendChild(option);
             });
             
-            // Popular também o batch
-            popularBatchServicos();
+            if (document.getElementById('opFolha')) atualizarFolha();
         }
 
         function popularUtilizadores() {
@@ -5520,105 +5167,17 @@
                 }
             });
             
-            // Popular também o batch
-            popularBatchUtilizadores();
-        }
-        
-        function popularBatchUtilizadores() {
-            const select = document.getElementById('batchUtilizador');
-            if (!select) return;
-            
-            select.innerHTML = '<option value="">Selecione o utilizador...</option>';
-            
-            tUtilizadores.forEach(u => {
-                const option = document.createElement('option');
-                option.value = u.UUID;
-                option.textContent = u.Nome;
-                option.dataset.nome = u.Nome;
-                // email removido v4.9.8 — campo não existe na nova estrutura T_Utilizadores
-                select.appendChild(option);
-            });
-            
-            // Popular também o modo batch por serviços
-            popularBatchSvcUtilizadores();
-        }
-        
-        function popularBatchServicos() {
-            const datalist = document.getElementById('batchServicosList');
-            if (!datalist) return;
-            
-            datalist.innerHTML = '';
-            
-            tServicos.forEach(s => {
-                const option = document.createElement('option');
-                option.value = s.ID_Servico;
-                option.textContent = `${s.Servico} - ${s.Local}`;
-                datalist.appendChild(option);
-            });
-            
-            // Event listener para serviço
-            const input = document.getElementById('batchServicoId');
-            if (input && !input._listenerAdded) {
-                input._listenerAdded = true;
-                input.addEventListener('input', function() {
-                    const id = this.value.trim();
-                    const servico = encontrarServico(id);
-                    const hint = document.getElementById('batchServicoHint');
-                    
-                    if (hint) {
-                        if (servico) {
-                            hint.textContent = `✓ ${servico.Servico} - ${servico.Local}`;
-                            hint.style.color = 'var(--accent-success)';
-                        } else {
-                            hint.textContent = id ? 'Serviço não encontrado' : '';
-                            hint.style.color = 'var(--accent-warning)';
-                        }
-                    }
-                });
-            }
-            
-            // Popular também artigos para o modo batch por serviços
-            popularBatchSvcArtigos();
-        }
-        
-        function popularBatchErros() {
-            const select = document.getElementById('batchTipoErro');
-            if (!select) return;
-            
-            select.innerHTML = '<option value="">Selecione o tipo de erro...</option>';
-            
-            tErros.forEach(e => {
-                const option = document.createElement('option');
-                option.value = e.Codigo || e.codigo;
-                option.textContent = e.Descricao || e.descricao;
-                select.appendChild(option);
-            });
-            
-            // Popular também o modo batch por serviços
-            popularBatchSvcErros();
-            atualizarCampoUltimoEstadoRFID('batchTipoErro', 'batchUltimoEstadoRFIDGroup', 'batchUltimoEstadoRFID');
+            copiarOpcoes('utilizadorUUID', 'folhaUtilizador');
         }
 
-        function popularBatchOrigens() {
-            const select = document.getElementById('batchOrigem');
-            if (!select) return;
-            
-            select.innerHTML = '<option value="">Selecione...</option>';
-            
-            // Filtrar apenas origens ativas
-            const origensAtivas = obterOrigensAtivas();
-            
-            origensAtivas.forEach(o => {
-                const option = document.createElement('option');
-                option.value = o.Nome;
-                option.textContent = o.Nome;
-                select.appendChild(option);
-            });
-            
-            debugLog('✅ Dropdown batchOrigem populado com', origensAtivas.length, 'origens');
-            
-            // Popular também o modo batch por serviços
-            popularBatchSvcOrigens();
+        /** A folha tem as mesmas opções do formulário de edição, sem perder o que está escolhido */
+        function copiarOpcoes(deId, paraId) {
+            const para = document.getElementById(paraId);
+            const escolhido = para.value;
+            para.replaceChildren(...[...document.getElementById(deId).options]
+                .filter(o => !o.dataset.inativo).map(o => o.cloneNode(true)));
+            para.value = escolhido;
+            if (para.selectedIndex < 0) para.value = '';
         }
 
         function popularErros() {
@@ -5675,8 +5234,8 @@
                 hint.style.color = 'var(--accent-warning)';
             }
             
-            // Popular também o batch
-            popularBatchErros();
+            copiarOpcoes('tipoErro', 'folhaTipoErro');
+            atualizarCampoUltimoEstadoRFID('folhaTipoErro', 'folhaUltimoEstadoRFIDGroup', 'folhaUltimoEstadoRFID');
             atualizarCampoUltimoEstadoRFID('tipoErro', 'ultimoEstadoRFIDGroup', 'ultimoEstadoRFID');
         }
 
@@ -5741,8 +5300,7 @@
             debugLog(`   Options no select: ${select.options.length}`);
             debugLog('   Select final innerHTML:', select.innerHTML);
             
-            // Popular também o batch
-            popularBatchOrigens();
+            copiarOpcoes('origem', 'folhaOrigem');
         }
 
         /**
@@ -6261,8 +5819,7 @@
         function configurarUltimoEstadoRFID() {
             [
                 ['tipoErro', 'ultimoEstadoRFIDGroup', 'ultimoEstadoRFID'],
-                ['batchTipoErro', 'batchUltimoEstadoRFIDGroup', 'batchUltimoEstadoRFID'],
-                ['batchSvcTipoErro', 'batchSvcUltimoEstadoRFIDGroup', 'batchSvcUltimoEstadoRFID']
+                ['folhaTipoErro', 'folhaUltimoEstadoRFIDGroup', 'folhaUltimoEstadoRFID']
             ].forEach(([tipoErroId, grupoId, campoId]) => {
                 const select = document.getElementById(tipoErroId);
                 if (!select) return;
@@ -6292,43 +5849,17 @@
             return obrigatorio;
         }
 
-        // Idem, mas para as linhas do batch de múltiplos artigos (uma tag por linha)
-        function atualizarCamposIdTagBatchArtigos() {
-            const obrigatorio = isTipoErroIdTagIlegivel(document.getElementById('batchTipoErro')?.value || '', 'batchTipoErro');
-            document.querySelectorAll('#batchArtigosContainer .batch-artigo-tag').forEach(input => {
-                input.required = obrigatorio;
-            });
-            document.querySelectorAll('#batchArtigosContainer .batch-artigo-tag-marca').forEach(marca => {
-                marca.classList.toggle('hidden', !obrigatorio);
-            });
-            document.querySelectorAll('#batchArtigosContainer .batch-artigo-tag-hint').forEach(hint => {
-                hint.classList.toggle('hidden', !obrigatorio);
-            });
-            return obrigatorio;
-        }
-
         function configurarIdTagObrigatorio() {
-            [
-                ['tipoErro', 'idTag', 'idTagRequiredMark', 'idTagHint'],
-                ['batchSvcTipoErro', 'batchSvcIdTag', 'batchSvcIdTagRequiredMark', 'batchSvcIdTagHint']
-            ].forEach(([tipoErroId, campoId, marcaId, hintId]) => {
-                const select = document.getElementById(tipoErroId);
-                if (!select) return;
-                select.addEventListener('change', () => atualizarCampoIdTagObrigatorio(tipoErroId, campoId, marcaId, hintId));
-                atualizarCampoIdTagObrigatorio(tipoErroId, campoId, marcaId, hintId);
-            });
-
-            const batchTipoErroSelect = document.getElementById('batchTipoErro');
-            if (batchTipoErroSelect) {
-                batchTipoErroSelect.addEventListener('change', atualizarCamposIdTagBatchArtigos);
-                atualizarCamposIdTagBatchArtigos();
-            }
+            const atualizar = () => atualizarCampoIdTagObrigatorio('tipoErro', 'idTag', 'idTagRequiredMark', 'idTagHint');
+            document.getElementById('tipoErro').addEventListener('change', atualizar);
+            atualizar();
         }
 
-        // Formulário de Kanban
+        // Formulário de edição (os registos novos entram pela folha, v5.6.0)
         document.getElementById('kanbanForm').addEventListener('submit', async function(e) {
             e.preventDefault();
-            
+            if (!registoEmEdicao) return;
+
             // Validação: Tipo de Erro é obrigatório
             const tipoErro = document.getElementById('tipoErro').value;
             const ultimoEstadoRFID = document.getElementById('ultimoEstadoRFID').value;
@@ -6365,7 +5896,7 @@
             // Ao editar, o serviço/artigo que o registo já tinha é aceite mesmo que
             // tenha saído das referências — não se conseguia mudar nem as
             // observações de um registo antigo (v5.5.0)
-            const original = registoEmEdicao ? registos.find(r => r.uuid === registoEmEdicao) : null;
+            const original = registos.find(r => r.uuid === registoEmEdicao);
             const servicoAntigo = !servicoRef && original && String(original.servicoId ?? '') === servicoIdIntroduzido ? original : null;
             const artigoAntigo = !artigoRef && original && String(original.artigo ?? '') === artigoIntroduzido ? original : null;
 
@@ -6410,72 +5941,35 @@
                 obs: document.getElementById('obs').value.trim()
             };
 
-            // MODO EDIÇÃO
-            if (registoEmEdicao) {
-                // Validar duplicados (ignorando o próprio registo)
-                const duplicado = validarDuplicados(dadosRegisto, registoEmEdicao);
-                if (duplicado) {
-                    if (!confirm(`⚠️ AVISO DE DUPLICADO\n\nJá existe um registo semelhante:\n\nData: ${duplicado.data}\nServiço: ${duplicado.servico}\nArtigo: ${duplicado.artigoDescricao}\nArmazém: ${duplicado.armazem}\nKanbans: ${duplicado.qtdKanbans}\n\nDeseja continuar mesmo assim?`)) {
-                        return;
-                    }
-                }
-
-                // Encontrar e atualizar registo existente
-                const index = registos.findIndex(r => r.uuid === registoEmEdicao);
-                if (index !== -1) {
-                    // Manter UUID, id e timestamp original
-                    const anterior = registos[index];
-                    registos[index] = {
-                        ...registos[index],
-                        ...dadosRegisto,
-                        dataModificacao: new Date().toISOString()
-                    };
-                    if (!(await salvarDados())) {
-                        registos = registos.map(r => r.uuid === anterior.uuid ? anterior : r);
-                        return;
-                    }
-                    mostrarAlerta('✅ Registo atualizado com sucesso!', 'success');
-                } else {
-                    mostrarAlerta('❌ Erro: Registo não encontrado', 'warning');
-                }
-
-                // Sair do modo edição, sem trocar a mensagem por «Edição cancelada»
-                cancelarEdicao(true);
-                atualizarInterface();
-                return;
-            }
-
-            // MODO NOVO REGISTO
-            // Validar duplicados
-            const duplicado = validarDuplicados(dadosRegisto);
+            // Validar duplicados (ignorando o próprio registo)
+            const duplicado = validarDuplicados(dadosRegisto, registoEmEdicao);
             if (duplicado) {
-                if (!confirm(`⚠️ AVISO DE DUPLICADO\n\nJá existe um registo semelhante:\n\nData: ${duplicado.data}\nServiço: ${duplicado.servico}\nArtigo: ${duplicado.artigoDescricao}\nArmazém: ${duplicado.armazem}\nKanbans: ${duplicado.qtdKanbans}\n\nDeseja adicionar mesmo assim?`)) {
+                if (!confirm(`⚠️ AVISO DE DUPLICADO\n\nJá existe um registo semelhante:\n\nData: ${duplicado.data}\nServiço: ${duplicado.servico}\nArtigo: ${duplicado.artigoDescricao}\nArmazém: ${duplicado.armazem}\nKanbans: ${duplicado.qtdKanbans}\n\nDeseja continuar mesmo assim?`)) {
                     return;
                 }
             }
 
-            const registo = {
-                uuid: gerarUUID(),
-                id: Date.now(),
-                ...dadosRegisto,
-                timestamp: new Date().toISOString(),
-                dataModificacao: new Date().toISOString()
-            };
-
-            // Verificar UUID duplicado (segurança extra)
-            const existe = registos.find(r => r.uuid === registo.uuid);
-            if (existe) {
-                console.warn('UUID duplicado detectado, gerando novo...');
-                registo.uuid = gerarUUID();
+            // Encontrar e atualizar registo existente
+            const index = registos.findIndex(r => r.uuid === registoEmEdicao);
+            if (index !== -1) {
+                // Manter UUID, id e timestamp original
+                const anterior = registos[index];
+                registos[index] = {
+                    ...registos[index],
+                    ...dadosRegisto,
+                    dataModificacao: new Date().toISOString()
+                };
+                if (!(await salvarDados())) {
+                    registos = registos.map(r => r.uuid === anterior.uuid ? anterior : r);
+                    return;
+                }
+                mostrarAlerta('✅ Registo atualizado com sucesso!', 'success');
+            } else {
+                mostrarAlerta('❌ Erro: Registo não encontrado', 'warning');
             }
 
-            registos.push(registo);
-            if (!(await salvarDados())) {
-                registos = registos.filter(r => r !== registo); // o formulário fica preenchido
-                return;
-            }
-            mostrarAlerta('Registo adicionado com sucesso!', 'success');
-            limparFormulario();
+            // Sair do modo edição, sem trocar a mensagem por «Edição cancelada»
+            cancelarEdicao(true);
             atualizarInterface();
         });
 
@@ -6519,7 +6013,7 @@
             } catch (e) {
                 const cheio = e && e.name === 'QuotaExceededError';
                 mostrarAlerta(cheio
-                    ? '❌ Sem espaço: NÃO foi gravado. Exporte um backup em Gestão dos Dados antes de continuar.'
+                    ? '❌ Sem espaço: NÃO foi gravado. Exporte um backup em Dados antes de continuar.'
                     : '❌ NÃO foi gravado: ' + (e && e.message), 'warning');
                 return false;
             }
@@ -6852,7 +6346,7 @@
         const descricaoTipoErro = codigo => { const e = encontrarErro(codigo); return e ? (e.Descricao || e.descricao || '') : ''; };
         const painelEink = criarEscritorPainel({ app: 'impreskanban', memoria: 'impreskanban-v5', titulo: 'ImpresKanban', versaoApp: APP_VERSION });
         let painelTimer = null;
-        // Agrupa gravações seguidas (o registo em batch e a importação gravam várias vezes).
+        // Agrupa gravações seguidas (a folha e a importação gravam várias vezes).
         function agendarPainel() {
             clearTimeout(painelTimer);
             painelTimer = setTimeout(() => painelEink.escrever(dadosPainelKanban(registos, new Date(), descricaoTipoErro, universoKanbans)), 2000);
@@ -7374,7 +6868,7 @@
             // Fora do separador Gestão o aviso não se vê: um alerta avisa uma vez por conflito.
             if (e.mudou && !_backupPastaAvisou) {
                 _backupPastaAvisou = true;
-                mostrarAlerta('⚠️ O backup da pasta partilhada mudou (outra pessoa gravou). Abra Gestão dos Dados › Backup & Recuperação para o abrir ou gravar por cima.', 'warning', 15000);
+                mostrarAlerta('⚠️ O backup da pasta partilhada mudou (outra pessoa gravou). Abra Dados › Backup & Recuperação para o abrir ou gravar por cima.', 'warning', 15000);
             }
             if (!e.mudou) _backupPastaAvisou = false;
         }
@@ -9013,7 +8507,7 @@
         // - Taxa de perda: kanbans desses registos ÷ todos os kanbans do período
         // - Perda repetida: o mesmo artigo perdido 2 ou mais vezes no mesmo serviço
         // ==========================================
-        let perdasDias = 365;
+        let perdasDias = 7;
 
         window.mudarPeriodoPerdas = function(dias) {
             perdasDias = dias;
@@ -9027,6 +8521,33 @@
             return { perdidos, total, perda, taxa: total > 0 ? perda / total * 100 : 0 };
         }
 
+        /** Reparte o período pelo gráfico: horas, dias, semanas de 7 dias até hoje, ou meses do calendário */
+        function dividirPeriodoPerdas(dias) {
+            const dia = atras => { const d = new Date(); d.setDate(d.getDate() - atras); return d; };
+            const iso = d => formatarDataParaInput(d);
+            const curta = d => `${d.getDate()}/${d.getMonth() + 1}`;
+            if (dias === 1) {
+                const hoje = registos.filter(r => r.data === iso(dia(0)));
+                const hora = r => { const d = new Date(r.timestamp); return isNaN(d) ? 0 : d.getHours(); };
+                const horas = hoje.map(hora);
+                const de = Math.min(8, ...horas), ate = Math.max(17, ...horas);
+                return { titulo: 'Kanbans por hora', partes: Array.from({ length: ate - de + 1 }, (_, i) => ({ nome: `${de + i}h`, lista: hoje.filter(r => hora(r) === de + i) })) };
+            }
+            if (dias === 365) {
+                const nomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+                const hoje = new Date();
+                return { titulo: 'Kanbans por mês', partes: Array.from({ length: 12 }, (_, i) => {
+                    const d = new Date(hoje.getFullYear(), hoje.getMonth() - 11 + i, 1), mes = iso(d).substring(0, 7);
+                    return { nome: `${nomes[d.getMonth()]} ${mes.substring(2, 4)}`, lista: registos.filter(r => (r.data || '').startsWith(mes)) };
+                }) };
+            }
+            const passo = dias > 7 ? 7 : 1, semana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+            return { titulo: passo === 7 ? 'Kanbans por semana, desde o dia' : 'Kanbans por dia', partes: Array.from({ length: dias / passo }, (_, i) => {
+                const fim = dias - (i + 1) * passo, de = dia(fim + passo - 1), ate = iso(dia(fim));
+                return { nome: passo === 7 ? curta(de) : fim === 0 ? 'Hoje' : semana[de.getDay()], lista: registos.filter(r => r.data >= iso(de) && r.data <= ate) };
+            }) };
+        }
+
         function atualizarDashboardPerdas() {
             document.querySelectorAll('.perdas-periodo button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.dias) === perdasDias));
             const dia = atras => { const d = new Date(); d.setDate(d.getDate() - atras); return formatarDataParaInput(d); };
@@ -9037,14 +8558,14 @@
             const n0 = v => v.toLocaleString('pt-PT');
             const el = document.getElementById('perdasConteudo');
             if (atual.total === 0) {
-                el.innerHTML = '<p>Sem registos neste período. Escolha um período maior ou adicione registos.</p>';
+                el.innerHTML = '<p>Sem registos neste período. Escolha um período maior.</p>';
                 return;
             }
 
             const dif = atual.taxa - anterior.taxa;
             const comparacao = anterior.total === 0 ? 'Não há registos no período anterior para comparar.'
                 : Math.abs(dif) < 0.05 ? `Igual ao período anterior (${n1(anterior.taxa)}%).`
-                : `${dif > 0 ? 'Subiu' : 'Desceu'} ${n1(Math.abs(dif))} pontos face aos ${perdasDias} dias anteriores (${n1(anterior.taxa)}%).`;
+                : `${dif > 0 ? 'Subiu' : 'Desceu'} ${n1(Math.abs(dif))} pontos face ${perdasDias === 1 ? 'a ontem' : `aos ${perdasDias} dias anteriores`} (${n1(anterior.taxa)}%).`;
 
             // Último estado RFID, em kanbans
             const estados = { supermercado: 0, armazem: 0, outro: 0 };
@@ -9054,20 +8575,12 @@
             });
             const caixa = (nome, v) => {
                 const p = atual.perda > 0 ? v / atual.perda * 100 : 0;
-                return `<div class="caixa"><div class="caixa-corpo" aria-hidden="true"><div class="caixa-nivel" data-estilo="height:${p}%"></div></div><b>${n1(p)}%</b>${nome}, ${n0(v)} kanbans</div>`;
+                return `<div class="caixa"><div class="caixa-corpo" aria-hidden="true"><div class="caixa-nivel" data-estilo="height:${p}%"></div></div><b>${n1(p)}%</b>${nome}, ${plural(v, 'kanban', 'kanbans')}</div>`;
             };
 
-            // Últimos 12 meses
-            const hoje = new Date();
-            const porMes = new Map();
-            for (let i = 11; i >= 0; i--) {
-                const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
-                porMes.set(formatarDataParaInput(d).substring(0, 7), []);
-            }
-            registos.forEach(r => { const l = porMes.get((r.data || '').substring(0, 7)); if (l) l.push(r); });
-            const meses = [...porMes].map(([m, l]) => ({ m, ...resumirPerdas(l) }));
-            const max = Math.max(...meses.map(m => m.total), 1);
-            const nomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+            const { titulo, partes } = dividirPeriodoPerdas(perdasDias);
+            const barras = partes.map(p => ({ nome: p.nome, ...resumirPerdas(p.lista) }));
+            const max = Math.max(...barras.map(b => b.total), 1);
 
             // Serviços e perdas repetidas
             const servicos = new Map(), repetidas = new Map();
@@ -9083,7 +8596,9 @@
                 p.vezes++;
                 repetidas.set(c, p);
             });
-            const piores = [...servicos.values()].filter(s => s.perda > 0).sort((a, b) => b.perda - a.perda).slice(0, 8);
+            const piores = [...servicos.values()].filter(s => s.perda > 0).map(s => ({ ...s, taxa: s.perda / s.total * 100 }))
+                .sort((a, b) => b.taxa - a.taxa || b.perda - a.perda).slice(0, 8);
+            const pior = Math.max(...piores.map(s => s.taxa), 1);
             const rep = [...repetidas.values()].filter(p => p.vezes > 1).sort((a, b) => b.vezes - a.vezes);
 
             el.innerHTML = `<div class="perdas">
@@ -9093,19 +8608,19 @@
                         <p class="perdas-nota">${n0(atual.perda)} de ${n0(atual.total)} kanbans. ${comparacao}</p>
                     </div>
                     <div>
-                        <h4>Onde estavam antes de se perderem</h4>
-                        <p class="perdas-nota" data-estilo="margin: 0 0 .5rem;">Último estado do RFID${estados.outro ? `; ${n0(estados.outro)} kanbans sem estado` : ''}</p>
-                        <div class="caixas">${caixa('Supermercado', estados.supermercado)}${caixa('Armazém', estados.armazem)}</div>
+                        <h4>${titulo}</h4>
+                        <p class="perdas-legenda"><span><i aria-hidden="true"></i>Impressos</span><span><i class="perda" aria-hidden="true"></i>Para repor perdidos</span></p>
+                        <div class="perdas-meses" role="list" tabindex="0" aria-label="${titulo}">${barras.map(b => `<div class="mes" role="listitem"><b>${n0(b.total)}</b><div class="mes-barra" data-estilo="height:${Math.round(b.total / max * 150)}px" aria-hidden="true"><i data-estilo="height:${b.taxa}%"></i></div><span>${b.nome}</span><span class="taxa">${b.perda ? `${n1(b.taxa)}%<span class="so-leitor"> perdidos</span>` : ''}</span></div>`).join('')}</div>
                     </div>
                 </div>
-                <h4>Taxa de perda por mês, últimos 12 meses</h4>
-                <p class="perdas-nota" data-estilo="margin: 0;">A altura da barra é o total de kanbans; a parte carmim são os perdidos.</p>
-                <div class="perdas-meses" role="list" tabindex="0" aria-label="Taxa de perda por mês">${meses.map(m => `<div class="mes" role="listitem"><b>${m.total ? n1(m.taxa) + '%' : '–'}</b><div class="mes-barra" data-estilo="height:${Math.round(m.total / max * 150)}px" aria-hidden="true"><i data-estilo="height:${m.taxa}%"></i></div><span>${nomes[Number(m.m.substring(5)) - 1]} ${m.m.substring(2, 4)}</span></div>`).join('')}</div>
+                <h4>Onde se perde mais</h4>
+                <table class="perdas-servicos"><thead><tr><th scope="col">Serviço</th><th scope="col" class="num">Impressos</th><th scope="col" class="num">Perdidos</th><th scope="col" class="num">Taxa</th><th scope="col" class="barra"><span class="so-leitor">Taxa em barra</span></th></tr></thead>
+                <tbody>${piores.map(s => `<tr><td>${escapeHTML(s.nome)}</td><td class="num">${n0(s.total)}</td><td class="num">${n0(s.perda)}</td><td class="num"><strong>${n1(s.taxa)}%</strong></td><td class="barra"><div aria-hidden="true" data-estilo="width:${s.taxa / pior * 100}%"></div></td></tr>`).join('') || '<tr><td colspan="5">Sem perdas neste período.</td></tr>'}</tbody></table>
                 <div class="perdas-baixo">
                     <div>
-                        <h4>Serviços com mais kanbans perdidos</h4>
-                        <table><thead><tr><th scope="col">Serviço</th><th scope="col" class="num">Perdidos</th><th scope="col" class="num">Total</th><th scope="col" class="num">Taxa</th></tr></thead>
-                        <tbody>${piores.map(s => `<tr><td>${escapeHTML(s.nome)}</td><td class="num"><strong>${n0(s.perda)}</strong></td><td class="num">${n0(s.total)}</td><td class="num">${n1(s.perda / s.total * 100)}%</td></tr>`).join('') || '<tr><td colspan="4">Sem perdas neste período.</td></tr>'}</tbody></table>
+                        <h4>Onde estavam antes de se perderem</h4>
+                        <p class="perdas-nota" data-estilo="margin: 0 0 .5rem;">Último estado do RFID${estados.outro ? `; ${plural(estados.outro, 'kanban', 'kanbans')} sem estado` : ''}</p>
+                        <div class="caixas">${caixa('Supermercado', estados.supermercado)}${caixa('Armazém', estados.armazem)}</div>
                     </div>
                     <div>
                         <h4>Perdas repetidas</h4>
@@ -9155,6 +8670,8 @@
                 aplicarFiltros();
                 atualizarDashboards();
             }
+
+            mostrarGravadosHoje();
 
             // Atualizar informação do backup
             atualizarInfoBackup();
@@ -9488,7 +9005,7 @@
             // NAVEGAÇÃO: Mudar para a tab Registos se não estiver lá
             mudarTabPrincipal('operacoes');
             
-            // NAVEGAÇÃO: Mudar para a sub-tab Identificação
+            // O formulário só se preenche depois de estar à vista
             setTimeout(() => {
                 mudarOpTab('identificacao');
                 
@@ -9514,19 +9031,12 @@
                     atualizarCampoIdTagObrigatorio('tipoErro', 'idTag', 'idTagRequiredMark', 'idTagHint');
                     document.getElementById('obs').value = registo.obs || '';
 
-                    // Mudar texto e cor do botão submit
-                    const btnSubmit = document.querySelector('#kanbanForm button[type="submit"]');
-                    btnSubmit.innerHTML = 'Guardar alterações';
-                    btnSubmit.style.background = '#8A4B00'; // Cor laranja para indicar edição
-
                     // Mostrar botão cancelar
                     document.getElementById('btnCancelarEdicao').classList.remove('hidden');
 
                     // Scroll para o topo do formulário
                     document.getElementById('kanbanForm').scrollIntoView({ behavior: 'smooth' });
 
-                    // Mostrar alerta de modo edição
-                    mostrarAlerta('📝 Modo de edição ativado. Altere os campos necessários e clique em "Guardar Alterações".', 'info');
                 }, 100);
             }, 50);
         }
@@ -9535,13 +9045,10 @@
             registoEmEdicao = null;
             document.querySelectorAll('#kanbanForm option[data-inativo]').forEach(o => o.remove());
             limparFormulario();
-            const btnSubmit = document.querySelector('#kanbanForm button[type="submit"]');
-            btnSubmit.innerHTML = 'Adicionar registo';
-            btnSubmit.style.background = '';
-            
             // Esconder botão cancelar
             document.getElementById('btnCancelarEdicao').classList.add('hidden');
             
+            mudarOpTab('historico');
             if (!silencioso) mostrarAlerta('Edição cancelada', 'info');
         }
 
@@ -10531,12 +10038,17 @@
 
 
         /* =====================================================
-         * KANBAN KPI ANALYZER v5.5.0
+         * KANBAN KPI ANALYZER v5.6.0
          * =====================================================
          * 
          * Data: 26 de Dezembro de 2026
          * 🎨 Design: Medical Brutalist - Profissional e Distinto
          * 🔒 Segurança: XSS Protection com escapeHTML()
+         * 
+         * CHANGELOG v5.6.0 (Folha de registo):
+         * - ✨ gravarFolha(): uma folha substitui o registo individual e os
+         *   dois modos de batch; o formulário fica só para editar
+         * - 📊 Perdas: Hoje, 7 dias, 4 semanas, 3 e 12 meses
          * 
          * CHANGELOG v5.5.0 (Paridade com a app publicada):
          * ✅ Backup automático na pasta partilhada, com ficheiro próprio

@@ -4,6 +4,20 @@
 
 ---
 
+## v5.6.0 — 26 Dez 2026
+
+### ✨ Novo
+- **Folha de registo**: substitui o formulário e os dois modos de batch. O que é igual em todas as linhas escreve-se uma vez; os erros aparecem na própria linha; ID Tag e Observação existem nos dois modos
+- **Gravado hoje**: por baixo da folha, nas mesmas colunas
+- **Perdas**: períodos Hoje, 7 dias, 4 semanas, 3 e 12 meses, com um gráfico para cada um; os serviços aparecem pela taxa de perda
+
+### 🔄 Alterado
+- Cabeçalho numa só faixa, com a data do último backup em ficheiro
+- **Histórico** é uma secção própria; o **Painel** abre nas Perdas; «Gestão dos Dados» chama-se **Dados**
+- O formulário antigo serve só para editar, a partir do Histórico, e volta lá no fim
+- Uma linha com ID Tag, nota ou quantidade mas sem código passa a ser um erro, em vez de ficar de fora sem aviso
+- Se a app ficar aberta de um dia para o outro, a data da folha passa para o dia novo
+
 ## v5.5.0 — 26 Dez 2026
 
 O que a app publicada ganhou da 4.11.3 à 4.37 e ainda faltava aqui.

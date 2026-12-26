@@ -1,4 +1,4 @@
-// v5 (v5/index.html): o que veio da app publicada na v5.5.0 — batch, ID Tag,
+// v5 (v5/index.html): folha de registo (v5.6.0) e o que veio da app publicada — ID Tag,
 // Histórico, Excel, referências, backup na pasta partilhada, CSP e telemóvel.
 
 const { describe, test, before, after } = require('node:test');
@@ -42,137 +42,227 @@ function caso(nome, storage, fn, { semErros = true, ...opcoes } = {}) {
     });
 }
 
-async function abrirBatchArtigos(page, { servico = '101', erro = '1' } = {}) {
-    await page.evaluate(() => mudarOpTab('batch'));
-    await page.fill('#batchData', '2026-09-23');
-    await page.selectOption('#batchUtilizador', 'user-1');
-    await page.fill('#batchServicoId', servico);
-    await page.selectOption('#batchOrigem', 'Armazém');
-    await page.selectOption('#batchTipoErro', erro);
+const estado = page => page.textContent('#folhaEstado');
+const estadoDiz = (page, re) => page.waitForFunction(
+    r => new RegExp(r).test(document.getElementById('folhaEstado').textContent), re.source);
+const linhas = page => page.locator('#opFolha tbody:not(.hidden):not(#folhaHoje) tr');
+
+async function preencherComuns(page, { servico = '101', artigo, erro = '1' } = {}) {
+    if (artigo) await page.click('#folhaModoServicos');
+    await page.fill(artigo ? '#folhaArtigo' : '#folhaServico', artigo || servico);
+    await page.selectOption('#folhaTipoErro', erro);
+    await page.selectOption('#folhaOrigem', 'Armazém');
+    await page.selectOption('#folhaUtilizador', 'user-1');
 }
-async function linhaArtigo(page, codigo, qtd = '1') {
-    await page.evaluate(() => adicionarLinhaArtigo());
-    const linha = page.locator('#batchArtigosContainer > div').last();
-    await linha.locator('.batch-artigo-codigo').fill(codigo);
-    await linha.locator('.batch-artigo-qtd').fill(qtd);
+// Escreve na linha vazia do fim, que existe sempre
+async function escreverLinha(page, codigo, { qtd, tag, obs } = {}) {
+    const linha = page.locator('#' + await linhas(page).last().getAttribute('id'));
+    await linha.locator('.folha-codigo').fill(codigo);
+    if (qtd !== undefined) await linha.locator('.folha-qtd').fill(qtd);
+    if (tag) await linha.locator('.folha-tag').fill(tag);
+    if (obs) await linha.locator('.folha-obs').fill(obs);
     return linha;
 }
 
-describe('v5: batch', () => {
-    caso('grava a forma canónica e a observação de cada linha', semente(), async page => {
-        await abrirBatchArtigos(page);
-        const linha = await linhaArtigo(page, '12345', '3');
-        await linha.locator('.batch-artigo-obs').fill('rasgado');
-        await linhaArtigo(page, '0000067890');
-        await page.evaluate(() => processarBatch());
-        await alerta(page, /sucesso/);
-        assert.deepEqual((await gravados(page)).map(r => [r.artigo, r.servico, r.armazem, r.qtdKanbans, r.obs]),
-            [['0000012345', 'Urgência', 'A1', 3, 'rasgado'], ['0000067890', 'Urgência', 'B2', 1, '']]);
+describe('v5: folha de registo', () => {
+    caso('grava a forma canónica, mostra em «Gravado hoje» e fica pronta para a seguinte', semente(), async page => {
+        assert.equal(await linhas(page).count(), 1, 'abre na folha, com uma linha vazia');
+        assert.equal(await page.inputValue('#folhaData'), '2026-09-23');
+        await preencherComuns(page);
+        await escreverLinha(page, '12345', { qtd: '3', obs: '<b>rasgado</b>' });
+        await escreverLinha(page, '0000067890');
+        assert.equal(await page.textContent('#folhaResumo'), '2 linhas por gravar, 4 kanbans');
+        await page.click('#folhaGravar');
+        await estadoDiz(page, /^2 linhas gravadas às 10:00$/);
+        assert.deepEqual((await gravados(page)).map(r => [r.data, r.artigo, r.servico, r.local, r.armazem, r.qtdKanbans, r.obs, r.utilizadorNome, r.ultimoEstadoRFID]), [
+            ['2026-09-23', '0000012345', 'Urgência', 'Piso 0', 'A1', 3, '<b>rasgado</b>', 'Ana Silva', ''],
+            ['2026-09-23', '0000067890', 'Urgência', 'Piso 0', 'B2', 1, '', 'Ana Silva', '']]);
+        assert.equal(await linhas(page).count(), 1);
+        assert.equal(await page.textContent('#folhaResumo'), 'Nada por gravar');
+        assert.equal(await page.inputValue('#folhaServico'), '101', 'os campos comuns ficam');
+        assert.equal(await page.locator('#folhaHoje tr').count(), 2);
+        assert.equal(await page.locator('#folhaHoje b').count(), 0, 'o texto não entra como HTML');
+        assert.match(await page.evaluate(() => document.activeElement.className), /folha-codigo/);
     });
 
     caso('tudo ou nada: uma linha inválida não deixa gravar nenhuma', semente(), async page => {
-        await abrirBatchArtigos(page);
-        await linhaArtigo(page, '12345', '2');
-        await linhaArtigo(page, '67890', '-3');
-        await linhaArtigo(page, '55555');
-        await page.evaluate(() => processarBatch());
-        await alerta(page, /não gravado/);
-        const texto = await page.textContent('#importAlert');
-        assert.match(texto, /Artigo 2: Qtd Kanbans/);
-        assert.match(texto, /Artigo 3: Código "55555" não existe/);
+        await preencherComuns(page);
+        await escreverLinha(page, '12345', { qtd: '2' });
+        const quantidade = await escreverLinha(page, '67890', { qtd: '-3' });
+        const codigo = await escreverLinha(page, '55555');
+        const semCodigo = await escreverLinha(page, '', { obs: 'nota' });
+        await page.click('#folhaGravar');
+        assert.equal(await estado(page), 'Nada foi gravado: 3 linhas por corrigir');
+        assert.match(await quantidade.textContent(), /Kanbans tem de ser/);
+        assert.match(await codigo.textContent(), /55555 não existe nas referências/);
+        assert.match(await semCodigo.textContent(), /Falta o código/, 'uma nota sem código não se perde em silêncio');
+        assert.equal(await quantidade.locator('.folha-qtd').getAttribute('aria-invalid'), 'true');
+        assert.ok(await quantidade.locator('.folha-qtd').evaluate(e => e === document.activeElement), 'foco no primeiro erro');
         assert.equal((await gravados(page)).length, 0);
-        assert.equal(await page.locator('#batchArtigosContainer > div').count(), 3, 'as linhas ficam para corrigir');
+        assert.equal(await linhas(page).count(), 5, 'as linhas ficam para corrigir');
+        await quantidade.locator('.folha-qtd').fill('3');
+        await codigo.locator('.folha-apagar').click();
+        await semCodigo.locator('.folha-apagar').click();
+        await page.click('#folhaGravar');
+        await estadoDiz(page, /2 linhas gravadas/);
+        assert.deepEqual((await gravados(page)).map(r => r.qtdKanbans), [2, 3]);
+    });
+
+    caso('diz qual é o campo comum que falta ou não existe', semente(), async page => {
+        await escreverLinha(page, '12345');
+        const falta = async (re, campo) => {
+            await page.click('#folhaGravar');
+            assert.match(await estado(page), re);
+            assert.equal(await page.evaluate(() => document.activeElement.id), campo);
+        };
+        await falta(/falta o serviço/, 'folhaServico');
+        await page.fill('#folhaServico', '999');
+        await falta(/serviço 999 não existe/, 'folhaServico');
+        await page.fill('#folhaServico', '101');
+        await falta(/falta o tipo de erro/, 'folhaTipoErro');
+        await page.selectOption('#folhaTipoErro', '8');
+        await falta(/falta o último estado do RFID/, 'folhaUltimoEstadoRFID');
+        await page.selectOption('#folhaUltimoEstadoRFID', 'armazem');
+        await falta(/falta a origem/, 'folhaOrigem');
+        await page.selectOption('#folhaOrigem', 'Armazém');
+        await falta(/falta o utilizador/, 'folhaUtilizador');
+        await page.selectOption('#folhaUtilizador', 'user-1');
+        await page.click('#folhaGravar');
+        await estadoDiz(page, /1 linha gravada/);
+        assert.equal((await gravados(page))[0].ultimoEstadoRFID, 'armazem');
     });
 
     caso('avisa de duplicados; recusar não grava', semente(), async page => {
         const dialogos = [];
         page.on('dialog', d => { dialogos.push(d.message()); d.dismiss(); });
-        await abrirBatchArtigos(page);
-        await linhaArtigo(page, '12345', '2');
-        await linhaArtigo(page, '0000012345', '2');
-        await page.evaluate(() => processarBatch());
+        await preencherComuns(page);
+        await escreverLinha(page, '12345', { qtd: '2' });
+        await escreverLinha(page, '0000012345', { qtd: '2' });
+        await page.click('#folhaGravar');
+        await estadoDiz(page, /Nada foi gravado/);
         assert.match(dialogos[0], /1 de 2 linha\(s\) repetem/);
         assert.equal((await gravados(page)).length, 0);
     });
 
-    caso('múltiplos serviços: um serviço que não existe impede todos', semente(), async page => {
-        await page.evaluate(() => { mudarOpTab('batch'); mudarModoBatch('servicos'); });
-        await page.fill('#batchSvcData', '2026-09-23');
-        await page.selectOption('#batchSvcUtilizador', 'user-1');
-        await page.fill('#batchSvcArtigo', '12345');
-        await page.selectOption('#batchSvcOrigem', 'Armazém');
-        await page.selectOption('#batchSvcTipoErro', '1');
-        for (const id of ['101', '999']) {
-            await page.evaluate(() => adicionarLinhaServico());
-            await page.locator('.batch-svc-id').last().fill(id);
-        }
-        await page.evaluate(() => processarBatchServicos());
-        await alerta(page, /ID "999" não existe/);
+    caso('clicar duas vezes em Gravar grava uma vez', semente(), async page => {
+        await preencherComuns(page);
+        await escreverLinha(page, '12345');
+        await page.evaluate(() => Promise.all([gravarFolha(), gravarFolha()]));
+        assert.equal((await gravados(page)).length, 1);
+    });
+
+    caso('vários serviços: um serviço que não existe impede todos', semente(), async page => {
+        await preencherComuns(page, { artigo: '12345' });
+        await escreverLinha(page, '101');
+        const errada = await escreverLinha(page, '999');
+        await page.click('#folhaGravar');
+        assert.match(await errada.textContent(), /999 não existe/);
         assert.equal((await gravados(page)).length, 0);
-        await page.locator('.batch-svc-id').last().fill('202');
-        await page.evaluate(() => processarBatchServicos());
-        await alerta(page, /sucesso/);
-        assert.deepEqual((await gravados(page)).map(r => [r.servicoId, r.artigo]), [['101', '0000012345'], ['202', '0000012345']]);
+        await errada.locator('.folha-codigo').fill('202');
+        await errada.locator('.folha-tag').fill('T-5');
+        await page.click('#folhaGravar');
+        await estadoDiz(page, /2 linhas gravadas/);
+        assert.deepEqual((await gravados(page)).map(r => [r.servicoId, r.artigo, r.armazem, r.idTag, r.obs]),
+            [['101', '0000012345', 'A1', '', ''], ['202', '0000012345', 'A1', 'T-5', '']]);
+    });
+
+    caso('mudar de modo ou de secção não perde as linhas; Limpar deixa os campos comuns', semente([criarRegisto(1)]), async page => {
+        await preencherComuns(page);
+        await escreverLinha(page, '12345');
+        await page.click('#folhaModoServicos');
+        assert.equal(await page.textContent('#folhaResumo'), 'Nada por gravar');
+        await page.click('#mainTabHistorico');
+        assert.ok(await page.isHidden('#opFolha'));
+        assert.equal(await page.getAttribute('#mainTabHistorico', 'aria-selected'), 'true');
+        assert.equal(await page.getAttribute('#mainTabOperacoes', 'aria-selected'), 'false');
+        await page.click('#mainTabOperacoes');
+        await page.click('#folhaModoArtigos');
+        assert.equal(await page.textContent('#folhaResumo'), '1 linha por gravar, 1 kanban');
+        await page.click('#folhaLimpar');
+        assert.equal(await linhas(page).count(), 1);
+        assert.equal(await page.inputValue('#folhaTipoErro'), '1');
+    });
+
+    caso('aberta de um dia para o outro, propõe a data nova; a que o operador escolheu fica', semente(), async page => {
+        await page.clock.setFixedTime(new Date('2026-09-24T07:00:00+01:00'));
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        assert.equal(await page.inputValue('#folhaData'), '2026-09-24');
+        await page.fill('#folhaData', '2026-09-20');
+        await page.clock.setFixedTime(new Date('2026-09-25T07:00:00+01:00'));
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        assert.equal(await page.inputValue('#folhaData'), '2026-09-20');
     });
 });
 
 describe('v5: ID Tag obrigatório com «ID Tag ilegível ou em falta»', () => {
-    caso('no formulário', semente(), async page => {
-        await page.selectOption('#utilizadorUUID', 'user-1');
-        await page.fill('#servicoId', '101');
-        await page.fill('#artigo', '12345');
-        await page.selectOption('#origem', 'Armazém');
+    for (const artigo of [undefined, '12345']) caso(artigo ? 'em vários serviços' : 'em vários artigos', semente(), async page => {
+        await preencherComuns(page, { artigo, erro: '7' });
+        const linha = await escreverLinha(page, artigo ? '101' : '12345');
+        await page.click('#folhaGravar');
+        assert.match(await linha.textContent(), /Falta o ID Tag/);
+        assert.equal((await gravados(page)).length, 0);
+        await linha.locator('.folha-tag').fill('T-9');
+        await page.click('#folhaGravar');
+        await estadoDiz(page, /1 linha gravada/);
+        const [r] = await gravados(page);
+        assert.deepEqual([r.idTag, r.artigo, r.servico], ['T-9', '0000012345', 'Urgência']);
+    });
+
+    caso('ao editar', semente([criarRegisto(1)]), async page => {
+        await page.evaluate(() => editarRegisto('seed-1'));
+        await page.waitForFunction(() => document.getElementById('servicoId').value === '101');
         assert.ok(await page.isHidden('#idTagHint'));
         await page.selectOption('#tipoErro', '7');
         assert.ok(await page.isVisible('#idTagHint'));
         await page.click('#kanbanForm button[type="submit"]');
         await page.waitForTimeout(200);
-        assert.equal((await gravados(page)).length, 0);
-        await page.fill('#idTag', 'T-9');
-        await page.click('#kanbanForm button[type="submit"]');
-        await alerta(page, /sucesso/);
-        const [r] = await gravados(page);
-        assert.deepEqual([r.idTag, r.artigo, r.servico], ['T-9', '0000012345', 'Urgência']);
-        assert.ok(await page.isHidden('#idTagHint'), 'formulário limpo');
+        assert.equal((await gravados(page))[0].tipoErro, '1');
     });
-
-    caso('nos dois modos de batch', semente(), async page => {
-        await abrirBatchArtigos(page, { erro: '7' });
-        const linha = await linhaArtigo(page, '12345');
-        assert.ok(await linha.locator('.batch-artigo-tag-hint').isVisible(), 'linha criada depois de escolher o erro');
-        await page.evaluate(() => processarBatch());
-        await alerta(page, /ID Tag/);
-        assert.equal((await gravados(page)).length, 0);
-        await linha.locator('.batch-artigo-tag').fill('T-1');
-        await page.evaluate(() => processarBatch());
-        await alerta(page, /sucesso/);
-        assert.equal((await gravados(page))[0].idTag, 'T-1');
-        await page.evaluate(() => mudarModoBatch('servicos'));
-        await page.selectOption('#batchSvcTipoErro', '7');
-        assert.ok(await page.isVisible('#batchSvcIdTagHint'));
-        await page.evaluate(() => limparBatchServicos());
-        assert.ok(await page.isHidden('#batchSvcIdTagHint'));
-    }, { aceitarDialogos: true });
 });
 
-describe('v5: formulário', () => {
-    caso('serviço ou artigo fora das referências não é gravado', semente(), async page => {
-        await page.selectOption('#utilizadorUUID', 'user-1');
+describe('v5: editar um registo', () => {
+    caso('serviço fora das referências não é gravado; guardar volta ao Histórico', semente([criarRegisto(1)]), async page => {
+        await page.evaluate(() => editarRegisto('seed-1'));
+        await page.waitForFunction(() => document.getElementById('servicoId').value === '101');
         await page.fill('#servicoId', '999');
-        await page.fill('#artigo', '12345');
-        await page.selectOption('#origem', 'Armazém');
-        await page.selectOption('#tipoErro', '1');
         await page.click('#kanbanForm button[type="submit"]');
         await alerta(page, /Serviço/);
-        assert.equal((await gravados(page)).length, 0);
+        assert.equal((await gravados(page))[0].servicoId, '101');
+        await page.click('#mainTabDashboards');
+        await page.click('#mainTabOperacoes');
+        assert.equal(await page.inputValue('#servicoId'), '999', 'a meio da edição volta-se ao formulário');
+        await page.fill('#servicoId', '202');
+        await page.click('#kanbanForm button[type="submit"]');
+        await alerta(page, /atualizado/);
+        assert.equal((await gravados(page))[0].servico, 'Pediatria');
+        assert.ok(await page.isVisible('#opHistorico'));
+        await page.click('#mainTabOperacoes');
+        assert.ok(await page.isVisible('#opFolha'));
     });
+});
 
-    caso('«Kanban perdido» pede o último estado e conta nas perdas', semente([criarRegisto(1, { tipoErro: '8' })]), async page => {
-        await page.selectOption('#tipoErro', '8');
-        assert.ok(await page.isVisible('#ultimoEstadoRFID'));
-        assert.equal(await page.evaluate(() => isRegistoErroKBPerdido(registos[0])), true);
+describe('v5: painel de perdas', () => {
+    const regs = [
+        criarRegisto(1, { data: '2026-09-23', tipoErro: '8', timestamp: '2026-09-23T08:10:00Z' }),
+        criarRegisto(2, { data: '2026-09-21', qtdKanbans: 3 }),
+        criarRegisto(3, { data: '2026-09-01', servicoId: '202', servico: 'Pediatria', tipoErro: '8', qtdKanbans: 4 }),
+        criarRegisto(4, { data: '2026-07-01', qtdKanbans: 8 }),
+    ];
+    caso('abre nas perdas dos últimos 7 dias; em cada período o gráfico soma o total', semente(regs), async page => {
+        assert.equal(await page.evaluate(() => isRegistoErroKBPerdido(registos[0])), true, '«Kanban perdido» conta');
+        await page.click('#mainTabDashboards');
+        assert.match(await page.textContent('.perdas-frase'), /25,0%/);
+        for (const [dias, barras, total, taxa] of [[1, 10, 1, '100,0%'], [7, 7, 4, '25,0%'], [28, 4, 8, '62,5%'], [91, 13, 16, '31,3%'], [365, 12, 16, '31,3%']]) {
+            await page.click(`.perdas-periodo [data-dias="${dias}"]`);
+            const v = await page.locator('.mes > b').allTextContents();
+            assert.deepEqual([v.length, v.reduce((s, x) => s + Number(x), 0)], [barras, total], `${dias} dias`);
+            assert.ok((await page.textContent('.perdas-frase')).startsWith(taxa), `${dias} dias`);
+        }
+        assert.deepEqual(await page.locator('.perdas-servicos tbody td:first-child').allTextContents(), ['Pediatria', 'Urgência'], 'por taxa');
     });
+});
 
+describe('v5: avisos', () => {
     caso('um aviso novo não é escondido pelo temporizador do anterior; «error» tem estilo', semente(), async page => {
         await page.evaluate(() => { mostrarAlerta('um', 'info', 300); mostrarAlerta('❌ dois', 'error', 5000); });
         await page.waitForTimeout(500);
@@ -197,7 +287,7 @@ describe('v5: Histórico', () => {
         await page.selectOption('#histTipoErro', '5');
         await page.evaluate(() => aplicarFiltrosHistorico());
         await total(page, 1);
-        await page.evaluate(() => { mudarOpTab('batch'); mudarOpTab('historico'); });
+        await page.evaluate(() => { mudarOpTab('folha'); mudarOpTab('historico'); });
         assert.equal(await page.inputValue('#histTipoErro'), '5');
         await total(page, 1);
         await page.evaluate(() => limparFiltrosHistorico());
@@ -382,12 +472,12 @@ describe('v5: página', () => {
 
     caso('telemóvel: nenhum botão ou campo fica cortado à direita', semente([criarRegisto(1)]), async page => {
         await page.setViewportSize({ width: 375, height: 800 });
-        for (const passo of ["mudarOpTab('identificacao')", "mudarOpTab('batch'); adicionarLinhaArtigo()", "mudarModoBatch('servicos'); adicionarLinhaServico()",
+        for (const passo of ["mudarOpTab('folha')", "mudarModoFolha('servicos')", "mudarOpTab('identificacao')",
             "mudarOpTab('historico')", "mudarTabPrincipal('dashboards')", "mudarTabPrincipal('relatorios')", "mudarTabPrincipal('gestao')"]) {
             const cortados = await page.evaluate(p => {
                 (0, eval)(p);
                 return [...document.querySelectorAll('button, input, select, textarea')]
-                    .filter(e => e.offsetParent && !e.closest('[role="tablist"], .table-container, table') && e.getBoundingClientRect().right > innerWidth + 1)
+                    .filter(e => e.offsetParent && !e.closest('[role="tablist"], .table-container, table:not(.folha-tabela)') && e.getBoundingClientRect().right > innerWidth + 1)
                     .map(e => e.id || e.className);
             }, passo).catch(e => [e.message]);
             assert.deepEqual(cortados, [], passo);
