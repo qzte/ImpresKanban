@@ -4,6 +4,20 @@
 
 ---
 
+## v5.6.1 — 26 Dez 2026
+
+Correções da auditoria de segurança.
+
+### 🛡️ Dados
+- **Limpar todos os dados** já não esvazia o backup da pasta partilhada: a gravação que estivesse pendente é cancelada, também nas outras abas. A seguir, a app avisa que a pasta tem outra versão em vez de gravar por cima
+- Um backup sem registos nunca substitui um com registos sem ficar uma cópia em `copias-backup/`
+- Ao **juntar** um backup, um registo com data de modificação no futuro (mais de um dia) já não ganha à versão local
+
+### 🔒 Segurança
+- Tabelas de referência estragadas num backup já não impedem a app de abrir, nem se já estiverem gravadas
+- Uma quantidade com centenas de algarismos já não chega aos totais
+- Um serviço, artigo, origem ou erro chamado `__proto__` conta nos indicadores como os outros
+
 ## v5.6.0 — 26 Dez 2026
 
 ### ✨ Novo
