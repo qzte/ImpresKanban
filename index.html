@@ -30,8 +30,8 @@
            cabeçalho, só o próprio HTML. Testado em e2e/csp.e2e.js. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
-        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-E+6wrKVBxJFsvlbxDpgqC8CoKrtLb5apnFPQtfk+a5s=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
-        style-src 'self' 'sha256-8iwDLqsBMYSD+X1FS8sbxrQmUOBb+BBEMp2CNi1GeFk=' https://fonts.googleapis.com;
+        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-KJFfnib/h471NylY35n3uahIrQh9UzAQ9a6ZqMA7o/M=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'self' 'sha256-N3eeEM5zHQFqHvYRLrL6eEaA4pUKP289zvnrU6QNVbs=' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
         connect-src 'self';
@@ -111,7 +111,7 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v4.38.3 - MEDICAL BRUTALIST DESIGN
+           KANBAN KPI ANALYZER v4.38.4 - MEDICAL BRUTALIST DESIGN
            Healthcare Professional Interface
 
            Histórico de versões: versao.md (o changelog que estava aqui
@@ -1653,7 +1653,7 @@
 
                     <div class="form-group">
                         <label for="qtdKanbans">Quantidade de Kanbans <span class="required">*</span></label>
-                        <input type="number" id="qtdKanbans" min="1" value="1" required placeholder="Número de kanbans emitidos">
+                        <input type="number" id="qtdKanbans" min="1" max="9007199254740991" value="1" required placeholder="Número de kanbans emitidos">
                     </div>
                 </div>
 
@@ -3878,7 +3878,8 @@
             linhas.forEach((linha, index) => {
                 const codigoIntroduzido = linha.querySelector('.batch-artigo-codigo').value.trim();
                 const idTag = linha.querySelector('.batch-artigo-tag').value.trim();
-                const qtdKanbans = lerQtdKanbans(linha.querySelector('.batch-artigo-qtd').value);
+                const qtd = lerQtdKanbans(linha.querySelector('.batch-artigo-qtd').value);
+                const qtdKanbans = Number.isSafeInteger(qtd) ? qtd : null;
                 const obsArtigo = linha.querySelector('.batch-artigo-obs').value.trim();
 
                 // Mesma procura do registo individual: aceita o código sem os
@@ -4280,7 +4281,8 @@
             
             linhas.forEach((linha, index) => {
                 const servicoIdIntroduzido = linha.querySelector('.batch-svc-id').value.trim();
-                const qtdKanbans = lerQtdKanbans(linha.querySelector('.batch-svc-qtd').value);
+                const qtd = lerQtdKanbans(linha.querySelector('.batch-svc-qtd').value);
+                const qtdKanbans = Number.isSafeInteger(qtd) ? qtd : null;
                 
                 if (!servicoIdIntroduzido) {
                     errosDetalhados.push(`Serviço ${index + 1}: ID em falta`);
@@ -4764,7 +4766,7 @@
                     if (!confirm(msg)) return;
 
                     const base1904 = !!workbook.Workbook?.WBProps?.date1904;
-                    const dadosImportados = dadosExcel.map(r => {
+                    const dadosImportados = recusarDatasFuturas(filtrarRegistosUtilizaveis(dadosExcel.map(r => {
                         const texto = campo => String(r[campo] ?? '').trim();
                         // Só um instante válido: um inválido rebentava a ordenação
                         const instante = v => typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : new Date().toISOString();
@@ -4795,7 +4797,7 @@
                             timestamp: instante(r.Timestamp),
                             dataModificacao: instante(r['Data Modificação'])
                         };
-                    });
+                    })));
                     const semData = dadosImportados.filter(r => !r.data).length;
 
                     // Um registo com UUID é duplicado se esse UUID já existe — é a
@@ -4944,10 +4946,10 @@
                 // editado à mão faziam a importação rebentar a meio, já com
                 // parte dos registos em memória; as tabelas de referência
                 // têm de ser listas pelo mesmo motivo (v4.29.0)
-                backup.registos = filtrarRegistosUtilizaveis(backup.registos);
+                backup.registos = recusarDatasFuturas(filtrarRegistosUtilizaveis(backup.registos));
                 ['tArtigo', 'tServicos', 'tUtilizadores', 'tErros', 'tOrigem'].forEach(t => {
                     if (!Array.isArray(backup[t])) delete backup[t];
-                    else backup[t] = backup[t].filter(item => item && typeof item === 'object');
+                    else backup[t] = normalizarReferencia(backup[t]);
                 });
 
                 const totalBackup = backup.registos.length;
@@ -5403,6 +5405,13 @@
         // Garantir funções de referência no escopo global
         window.carregarReferencia = carregarReferencia;
 
+        // Os campos são texto, número ou booleano. Um objeto ({"toString":1}) não se
+        // converte em texto e impedia a app de abrir (v4.38.4)
+        function normalizarReferencia(lista) {
+            return lista.filter(i => i && typeof i === 'object' && !Array.isArray(i)).map(i =>
+                Object.fromEntries(Object.entries(i).map(([campo, v]) => [campo, v && typeof v === 'object' ? '' : v])));
+        }
+
         async function carregarReferencias() {
             try {
                 // storageGetJSON nunca lança e valida a forma: uma tabela
@@ -5411,15 +5420,15 @@
                 // passar e as chamadas .length/.find()/.map() seguintes
                 // lançarem exceção e travarem o arranque da app (mesma
                 // proteção que carregarDados() já usa para os registos)
-                tArtigo = await storageGetJSON(STORAGE_REF_ARTIGO, [], Array.isArray);
-                tServicos = await storageGetJSON(STORAGE_REF_SERVICOS, [], Array.isArray);
-                tUtilizadores = await storageGetJSON(STORAGE_REF_UTILIZADORES, [], Array.isArray);
+                tArtigo = normalizarReferencia(await storageGetJSON(STORAGE_REF_ARTIGO, [], Array.isArray));
+                tServicos = normalizarReferencia(await storageGetJSON(STORAGE_REF_SERVICOS, [], Array.isArray));
+                tUtilizadores = normalizarReferencia(await storageGetJSON(STORAGE_REF_UTILIZADORES, [], Array.isArray));
 
                 const erros = await storageGet(STORAGE_REF_ERROS);
                 const origem = await storageGet(STORAGE_REF_ORIGEM);  // NOVO: Carregar origens
 
                 if (erros) {
-                    tErros = await storageGetJSON(STORAGE_REF_ERROS, [], Array.isArray);
+                    tErros = normalizarReferencia(await storageGetJSON(STORAGE_REF_ERROS, [], Array.isArray));
                     debugLog('✅ T_Erros carregada do localStorage:', tErros.length, 'erros');
                     if (tErros.length > 0) {
                         debugLog('Primeiro erro:', tErros[0]);
@@ -5431,7 +5440,7 @@
 
                 // NOVO: Carregar origens
                 if (origem) {
-                    tOrigem = await storageGetJSON(STORAGE_REF_ORIGEM, [], Array.isArray);
+                    tOrigem = normalizarReferencia(await storageGetJSON(STORAGE_REF_ORIGEM, [], Array.isArray));
                     debugLog('✅ T_Origem carregada do localStorage:', tOrigem.length, 'origens');
                 } else {
                     // Valores padrão se não houver ficheiro de referência
@@ -7383,18 +7392,35 @@
         // entrava sem escape no Histórico e nos totais (as somas juntavam texto).
         // Números nos campos de texto (Excel editado à mão) passam a texto e as
         // datas do Excel a AAAA-MM-DD: a pesquisa do Histórico rebentava e os
-        // filtros por data não os encontravam (v4.38.1)
+        // filtros por data não os encontravam (v4.38.1). Um booleano ou um objeto num
+        // campo de texto bloqueava o Histórico e os indicadores (v4.38.4)
         function filtrarRegistosUtilizaveis(lista) {
             const camposTexto = ['uuid', 'utilizadorUUID', 'utilizadorNome', 'utilizadorEmail', 'servicoId', 'servico', 'local',
                 'artigo', 'artigoDescricao', 'idTag', 'armazem', 'origem', 'tipoErro', 'ultimoEstadoRFID', 'obs'];
+            const emTexto = v => v === undefined || v === null || typeof v === 'string' ? v : typeof v === 'object' ? '' : String(v);
             return lista.filter(r => r && typeof r === 'object' && (r.uuid || r.data)).map(r => {
-                camposTexto.forEach(c => { if (typeof r[c] === 'number') r[c] = String(r[c]); });
-                if (typeof r.data === 'number') r.data = lerDataExcel(r.data);
-                if (typeof r.qtdKanbans !== 'number' || !Number.isInteger(r.qtdKanbans) || r.qtdKanbans < 1) {
-                    r.qtdKanbans = lerQtdKanbans(r.qtdKanbans) ?? 1;
+                camposTexto.forEach(c => { r[c] = emTexto(r[c]); });
+                r.data = typeof r.data === 'number' ? lerDataExcel(r.data) : emTexto(r.data);
+                ['timestamp', 'dataModificacao'].forEach(c => { if (r[c] && !['string', 'number'].includes(typeof r[c])) r[c] = ''; });
+                if (!Number.isSafeInteger(r.qtdKanbans) || r.qtdKanbans < 1) {
+                    const qtd = lerQtdKanbans(r.qtdKanbans);
+                    r.qtdKanbans = Number.isSafeInteger(qtd) ? qtd : 1; // 400 algarismos davam Infinity
                 }
                 return r;
             });
+        }
+
+        /**
+         * Só para o que se importa: uma data de modificação no futuro ganhava sempre ao concatenar. Vale a de
+         * criação ou, se também não servir, a mais antiga. Até um dia é só um relógio adiantado (v4.38.4)
+         */
+        function recusarDatasFuturas(lista) {
+            const limite = Date.now() + 24 * 60 * 60 * 1000;
+            const serve = d => Date.parse(d) <= limite;
+            lista.forEach(r => {
+                if (!serve(r.dataModificacao)) r.dataModificacao = serve(r.timestamp) ? r.timestamp : new Date(0).toISOString();
+            });
+            return lista;
         }
 
         async function carregarDados() {
@@ -7926,8 +7952,8 @@
             setInnerHTML('opAtividadeDiaSemana', htmlDiasSemana);
             
             // Atividade por Dia — v4.9.3: colunas duplas Registos + Kanbans
-            const porDia   = {};
-            const kbPorDia = {};
+            const porDia   = Object.create(null);
+            const kbPorDia = Object.create(null);
             registosFiltrados.forEach(r => {
                 const data = r.data;
                 // Segurança (v4.34.1): a data entra num onclick="…('${data}')";
@@ -8024,8 +8050,8 @@
             }
 
             // Atividade por Mês — v4.9.3: colunas duplas Registos + Kanbans
-            const porMes   = {};
-            const kbPorMes = {};
+            const porMes   = Object.create(null);
+            const kbPorMes = Object.create(null);
             registosFiltrados.forEach(r => {
                 // Mesma razão do gráfico por dia: mesKey/ano entram num onclick (v4.34.1)
                 if (isDataISO(r.data)) {
@@ -8082,13 +8108,13 @@
                         <span data-estilo="font-size:0.78rem;font-weight:700;color:var(--text-secondary);margin-right:0.25rem;">Registos:</span>`;
                 anosPresentes.forEach(ano => {
                     htmlMeses += `<span data-estilo="display:inline-flex;align-items:center;gap:0.3rem;font-size:0.78rem;font-weight:600;color:${mapaCorAno[ano]};margin-right:0.5rem;">
-                        <span data-estilo="width:12px;height:12px;border-radius:3px;background:${gradientReg[mapaCorAno[ano]]||mapaCorAno[ano]};display:inline-block;"></span>${ano}
+                        <span data-estilo="width:12px;height:12px;border-radius:3px;background:${gradientReg[mapaCorAno[ano]]||mapaCorAno[ano]};display:inline-block;"></span>${escapeHTML(ano)}
                     </span>`;
                 });
                 htmlMeses += `<span data-estilo="font-size:0.78rem;font-weight:700;color:var(--text-secondary);margin-left:0.5rem;margin-right:0.25rem;">Kanbans:</span>`;
                 anosPresentes.forEach(ano => {
                     htmlMeses += `<span data-estilo="display:inline-flex;align-items:center;gap:0.3rem;font-size:0.78rem;font-weight:600;color:${mapaCorKbAno[ano]};margin-right:0.5rem;">
-                        <span data-estilo="width:12px;height:12px;border-radius:3px;background:${gradientKb[mapaCorKbAno[ano]]||mapaCorKbAno[ano]};display:inline-block;"></span>${ano}
+                        <span data-estilo="width:12px;height:12px;border-radius:3px;background:${gradientKb[mapaCorKbAno[ano]]||mapaCorKbAno[ano]};display:inline-block;"></span>${escapeHTML(ano)}
                     </span>`;
                 });
                 htmlMeses += `</div>
@@ -8112,21 +8138,21 @@
                                 <div data-estilo="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.15rem;">
                                     <span data-estilo="font-size:${fontSizeMesVal};font-weight:700;color:${count>0?corReg:'#9CA3AF'};min-height:14px;text-align:center;">${count||''}</span>
                                     <div class="grafico-clickable barra-hover" role="button" tabindex="${count > 0 ? 0 : -1}" data-estilo="width:100%;height:${hReg}px;background:${count>0?gradReg:'#E5E7EB'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
-                                         title="${nomesMeses[mesIdx]} ${ano}: ${count} registos"
+                                         title="${nomesMeses[mesIdx]} ${escapeHTML(ano)}: ${count} registos"
                                          data-acao="abrirDetalheMes" data-args="${escapeHTML(JSON.stringify([mesKey, nomesMeses[mesIdx], ano, 'Registos', corReg]))}">
                                     </div>
                                 </div>
                                 <div data-estilo="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.15rem;">
                                     <span data-estilo="font-size:${fontSizeMesVal};font-weight:700;color:${kb>0?corKb:'#9CA3AF'};min-height:14px;text-align:center;">${kb||''}</span>
                                     <div class="grafico-clickable barra-hover" role="button" tabindex="${kb > 0 ? 0 : -1}" data-estilo="width:100%;height:${hKb}px;background:${kb>0?gradKb:'#E5E7EB'};border-radius:4px 4px 0 0;cursor:pointer;transition:all 0.25s;"
-                                         title="${nomesMeses[mesIdx]} ${ano}: ${kb} kanbans"
+                                         title="${nomesMeses[mesIdx]} ${escapeHTML(ano)}: ${kb} kanbans"
                                          data-acao="abrirDetalheMes" data-args="${escapeHTML(JSON.stringify([mesKey, nomesMeses[mesIdx], ano, 'Kanbans', corKb]))}">
                                     </div>
                                 </div>
                             </div>
                             <div data-estilo="display:flex;flex-direction:column;align-items:center;padding-top:0.25rem;border-top:2px solid ${borderTop};width:100%;gap:0.05rem;">
                                 <div data-estilo="font-size:${fontSizeMesNm};font-weight:800;color:${count>0?corReg:'#9CA3AF'};line-height:1;">${nomesMeses[mesIdx]}</div>
-                                <div data-estilo="font-size:${fontSizeAno};font-weight:600;color:#9CA3AF;">${ano}</div>
+                                <div data-estilo="font-size:${fontSizeAno};font-weight:600;color:#9CA3AF;">${escapeHTML(ano)}</div>
                             </div>
                         </div>
                     `;
@@ -8477,7 +8503,7 @@
             if (elDiversidade) elDiversidade.textContent = diversidade + '%';
             
             // Top 10 Serviços
-            const servicosMap = {};
+            const servicosMap = Object.create(null);
             registosFiltrados.forEach(r => {
                 const key = r.servico;
                 if (!servicosMap[key]) servicosMap[key] = { count: 0, kanbans: 0 };
@@ -8508,7 +8534,7 @@
             setInnerHTML('gestaoTopServicos', htmlServicos);
             
             // Distribuição por Origem
-            const origemMap = {};
+            const origemMap = Object.create(null);
             registosFiltrados.forEach(r => {
                 const key = r.origem;
                 if (!origemMap[key]) origemMap[key] = { count: 0, kanbans: 0 };
@@ -8578,7 +8604,7 @@
             debugLog('📊 Processando Top 10 Artigos...');
             debugLog('   registosFiltrados.length:', registosFiltrados.length);
             
-            const artigosMap = {};
+            const artigosMap = Object.create(null);
             registosFiltrados.forEach(r => {
                 const key = r.artigoDescricao;
                 if (!artigosMap[key]) artigosMap[key] = { count: 0, kanbans: 0 };
@@ -8786,7 +8812,7 @@
             setInnerHTML('qualAnaliseTags', htmlTags);
             
             // Análise de Tipos de Erro
-            const errosMap = {};
+            const errosMap = Object.create(null);
             
             registosFiltrados.forEach(r => {
                 if (String(r.tipoErro ?? '').trim()) {
@@ -8939,7 +8965,7 @@
             
             // Análise KB Perdido por último estado do RFID
             const registosKBPerdido = registosFiltrados.filter(isRegistoErroKBPerdido);
-            const estadosRFIDMap = {};
+            const estadosRFIDMap = Object.create(null);
 
             registosKBPerdido.forEach(r => {
                 const estadoOriginal = (r.ultimoEstadoRFID || '').toString().trim();
@@ -10010,8 +10036,8 @@
                     : '0.0';
                 
                 // Calcular distribuição por origem (dinâmica)
-                const distribuicaoOrigem = {};
-                const origemDisplay = {};
+                const distribuicaoOrigem = Object.create(null);
+                const origemDisplay = Object.create(null);
                 
                 registosFiltrados.forEach(r => {
                     const origemRaw = (r.origem || 'Sem origem').trim();
@@ -10194,7 +10220,7 @@
                 
                 yPos += 12;
                 
-                const errosMap = {};
+                const errosMap = Object.create(null);
                 registosFiltrados.forEach(r => {
                     const tipoErro = (r.tipoErro || '').trim();
                     const key = tipoErro || 'Sem erro';
@@ -10419,7 +10445,7 @@
                 
                 yPos += 12;
                 
-                const artigosMap = {};
+                const artigosMap = Object.create(null);
                 registosFiltrados.forEach(r => {
                     const artigo = r.artigoDescricao || r.artigo;
                     if (!artigosMap[artigo]) {
@@ -10490,7 +10516,7 @@
                 
                 yPos += 12;
                 
-                const servicosMap = {};
+                const servicosMap = Object.create(null);
                 registosFiltrados.forEach(r => {
                     const servico = r.servico;
                     if (!servicosMap[servico]) {

@@ -2,7 +2,7 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 4.38.3 — servida como `index.html`
+**Versão atual:** 4.38.4 — servida como `index.html`
 
 ---
 
@@ -266,6 +266,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **4.38.4** | 26 Dez 2026 | 🔒 Ficheiros importados com valores estragados já não bloqueiam a app |
 | **4.38.3** | 26 Dez 2026 | 🛡️ Limpar os dados não estraga o backup da pasta partilhada |
 | **4.38.2** | 26 Dez 2026 | 🐛 Os avisos («Registo gravado», «Batch não gravado») veem-se em qualquer separador |
 | **4.38.1** | 26 Dez 2026 | 🐛 Importar Excel com números e datas; Excel de referências inválido; data entre a meia-noite e a 1h; editar registos antigos |
