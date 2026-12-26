@@ -2,7 +2,7 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 5.5.0 — `v5/index.html`
+**Versão atual:** 5.6.0 — `v5/index.html`
 
 > ⚠️ **Em validação.** Tem tudo o que a app publicada (raiz do repositório) tem até à 4.38.2. Os dados são guardados à parte dos dela: para os trazer, faça lá um backup e use aqui **Recuperar Backup**.
 
@@ -44,10 +44,11 @@ Esta aplicação web permite analisar o trabalho de manutenção do sistema de d
 
 | Separador | Função |
 |---|---|
-| **Registos** | Formulário individual, batch (múltiplos artigos ou serviços) e histórico pesquisável |
-| **Dashboards** | Análise gráfica e estatística — Operacional, Gestão, Qualidade, Perdas |
+| **Registar** | Folha de registo: várias linhas de uma vez, e o que se gravou hoje |
+| **Painel** | Análise gráfica e estatística — Perdas, Operacional, Gestão, Qualidade |
+| **Histórico** | Pesquisar, editar e apagar registos |
 | **Relatórios** | Geração de briefings executivos em PDF (mensal e anual) |
-| **Gestão dos Dados** | Carregar ficheiro de referência, importar/exportar, backups |
+| **Dados** | Carregar ficheiro de referência, importar/exportar, backups |
 
 ---
 
@@ -55,43 +56,41 @@ Esta aplicação web permite analisar o trabalho de manutenção do sistema de d
 
 ### Passo 1: Carregar Ficheiro de Referência
 
-Antes de registar, aceda a **Gestão dos Dados** e carregue o ficheiro Excel com as tabelas de referência. Sem este passo, o autocompletar de artigos e serviços não funciona.
+Antes de registar, aceda a **Dados** e carregue o ficheiro Excel com as tabelas de referência. Sem este passo, o autocompletar de artigos e serviços não funciona.
 
-### Passo 2: Registo Individual
+### Passo 2: Registar na folha
 
-Preencha os campos obrigatórios e opcionais no separador **Registos → Identificação**:
-
-| Campo | Obrigatoriedade | Descrição |
-|---|---|---|
-| Data | Automático | Preenchida com a data atual; editável |
-| Utilizador | Obrigatório | Selecionado da tabela T_Utilizadores |
-| Serviço | Obrigatório | ID do serviço com autocompletar |
-| Artigo | Obrigatório | Código do artigo com autocompletar |
-| Armazém | Automático | Preenchido ao selecionar o artigo |
-| Origem | Obrigatório | Carregado dinamicamente de T_Origem |
-| Quantidade de Kanbans | Obrigatório | Mínimo 1 |
-| Tipo de Erro | Obrigatório | Carregado de T_Erros |
-| ID Tag | Opcional | Identificador de etiqueta física |
-| Observações | Opcional | Campo de texto livre |
-
-> Quando o Tipo de Erro é **KB Perdido**, o campo **Último Estado do RFID** torna-se obrigatório. Com **ID Tag ilegível ou em falta**, é o campo **ID Tag**.
-
-### Passo 3: Registo em Batch
-
-Aceda a **Registos → Batch** para registar múltiplos itens de uma vez:
+No separador **Registar**, escolha o que muda em cada linha:
 
 | Modo | Quando usar |
 |---|---|
-| **Múltiplos Artigos** | Um serviço → vários artigos diferentes |
-| **Múltiplos Serviços** | Um artigo → vários serviços diferentes |
+| **Vários artigos** | Um serviço → um ou mais artigos |
+| **Vários serviços** | Um artigo → um ou mais serviços |
 
-Ou grava tudo, ou nada: se uma linha estiver errada, a app diz qual e não grava nenhuma.
+**Em cima**, uma vez para todas as linhas: Serviço (ou Artigo), Tipo de erro, Origem, Utilizador e Data (hoje, editável). Ficam preenchidos depois de gravar.
+
+**Em cada linha**:
+
+| Campo | Obrigatoriedade | Descrição |
+|---|---|---|
+| Artigo (ou Serviço) | Obrigatório | Código, com autocompletar; a descrição e o armazém aparecem sozinhos |
+| ID Tag | Opcional | Identificador de etiqueta física |
+| Kanbans | Obrigatório | Mínimo 1 |
+| Observação | Opcional | Texto livre |
+
+Há sempre uma linha vazia no fim. Ou grava tudo, ou nada: se uma linha estiver errada, a app diz qual e não grava nenhuma. Por baixo fica a lista do que se gravou hoje.
+
+> Quando o Tipo de Erro é **KB Perdido**, o campo **Último Estado do RFID** torna-se obrigatório. Com **ID Tag ilegível ou em falta**, é o campo **ID Tag**.
+
+### Passo 3: Corrigir um registo
+
+Em **Histórico**, clique em **Editar**, altere e escolha **Guardar alterações**.
 
 ### Passo 4: Análise no Dashboard
 
-Aceda a **Dashboards** para análise gráfica. O Operacional filtra por data; Gestão e Qualidade filtram por data e origem. Clicar nas barras dos gráficos abre um modal com os registos detalhados do período.
+Aceda a **Painel** para análise gráfica. O Operacional filtra por data; Gestão e Qualidade filtram por data e origem. Clicar nas barras dos gráficos abre um modal com os registos detalhados do período.
 
-**Dashboard Perdas** (30 dias, 90 dias ou 12 meses):
+**Perdas** (hoje, 7 dias, 4 semanas, 3 meses ou 12 meses):
 
 | KPI | Definição |
 |---|---|
@@ -122,11 +121,11 @@ Ficheiro Excel (`.xlsx`) com as seguintes folhas obrigatórias:
 
 ### Backup automático na pasta partilhada
 
-Em **Gestão dos Dados → Backup & Recuperação** escolha uma pasta (Chrome ou Edge de computador). Cada alteração é gravada, uns segundos depois, em `impreskanban-v5_backup.json`. A app publicada usa outro nome (`impreskanban_backup.json`), por isso as duas podem usar a mesma pasta. Se outra pessoa gravou entretanto, a app avisa e não grava por cima.
+Em **Dados → Backup & Recuperação** escolha uma pasta (Chrome ou Edge de computador). Cada alteração é gravada, uns segundos depois, em `impreskanban-v5_backup.json`. A app publicada usa outro nome (`impreskanban_backup.json`), por isso as duas podem usar a mesma pasta. Se outra pessoa gravou entretanto, a app avisa e não grava por cima.
 
 ### Painel e-ink
 
-Em **Gestão dos Dados → Painel e-ink** escolha uma pasta partilhada (Chrome ou Edge de computador). A v5 grava lá `impreskanban.painel.json` com o resumo dos registos. É o mesmo ficheiro da app publicada: na mesma pasta, o painel mostra os dados da última que gravou.
+Em **Dados → Painel e-ink** escolha uma pasta partilhada (Chrome ou Edge de computador). A v5 grava lá `impreskanban.painel.json` com o resumo dos registos. É o mesmo ficheiro da app publicada: na mesma pasta, o painel mostra os dados da última que gravou.
 
 ---
 
@@ -157,6 +156,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **5.6.0** | 26 Dez 2026 | Folha de registo em vez de formulário e batch; Histórico como secção; painel aberto nas perdas |
 | **5.5.0** | 26 Dez 2026 | ✨ Tudo o que a app publicada tem: backup na pasta partilhada, batch «tudo ou nada», ID Tag obrigatório, filtro por tipo de erro, Excel do detalhe |
 | **5.4.1** | 26 Dez 2026 | 🛡️ Proteção dos dados: duas abas, dados danificados, Excel com números e datas, referências inválidas, edição de registos antigos |
 | **5.4.0** | 25 Dez 2026 | 🔒 Só corre o código da app (CSP); indicador de backup verde só com um ficheiro |

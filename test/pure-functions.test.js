@@ -611,12 +611,13 @@ describe('lerDataExcel (v4.38.1)', () => {
     test('ficheiro com base 1904', () => assert.equal(lerDataExcel(46266 - 1462, true), '2026-09-01'));
 });
 
+// gravarBatch não entra: desde a v5.6.0 a v5 grava pela folha (gravarFolha, em e2e/v5-paridade.e2e.js)
 test('a v5 usa as mesmas funções de junção e de datas que a app publicada', () => {
     const { extrairFuncao, lerIndexHtml } = require('./../scripts/lib/extract-scripts.js');
     const v5 = require('fs').readFileSync(require('path').join(__dirname, '..', 'v5', 'index.html'), 'utf8');
     for (const nome of ['modificadoDepois', 'fundirRegistos', 'juntarDanificado', 'lerDataExcel',
         'lerQtdKanbans', 'origensPadrao', 'obterIndiceReferencia', 'encontrarServico', 'encontrarArtigo', 'encontrarErro',
-        'textoIndicaKBPerdido', 'isTipoErroIdTagIlegivel', 'contarDuplicadosBatch', 'gravarBatch', 'gerarUUID']) {
+        'textoIndicaKBPerdido', 'isTipoErroIdTagIlegivel', 'contarDuplicadosBatch', 'gerarUUID']) {
         assert.equal(extrairFuncao(v5, nome), extrairFuncao(lerIndexHtml(), nome), nome);
     }
 });
