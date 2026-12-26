@@ -4,6 +4,38 @@
 
 ---
 
+## v5.5.0 — 26 Dez 2026
+
+O que a app publicada ganhou da 4.11.3 à 4.37 e ainda faltava aqui.
+
+### ✨ Novo
+- **Backup automático na pasta partilhada** (Gestão dos Dados › Backup & Recuperação; Chrome ou Edge de computador). Grava sozinho em `impreskanban-v5_backup.json`: nome próprio, para nunca mexer no backup da app publicada. Avisa se outra pessoa gravou entretanto, e com ele em dia não aparece o backup semanal
+- **ID Tag obrigatório** quando o erro é «ID Tag ilegível ou em falta», no formulário e nos dois modos de batch
+- **Observação** em cada linha do batch de artigos
+- **Tipo de Erro** nos filtros do Histórico. O filtro por ID Tag mantém-se, e a pesquisa atualiza-se enquanto se escreve
+- **Exportar Excel** no detalhe dos gráficos, e a descrição do erro no Excel dos registos
+- Aviso «Nova versão disponível» quando a app instalada se atualiza
+
+### 🛡️ Dados
+- Batch **tudo ou nada**: uma linha inválida impede a gravação, diz qual é e deixa o formulário como estava. Avisa também de duplicados
+- O serviço e o artigo têm de existir nas referências, e grava-se o código de 10 dígitos: `12345` e `0000012345` são o mesmo artigo
+- Importar Excel reconhece as linhas pelo UUID: registos iguais confirmados com «adicionar mesmo assim» já não se perdem
+- Sem folha T_Origem, as origens são sempre Armazém, Externo A e Externo B
+- «Limpar referências» limpa também utilizadores e tipos de erro
+- «Kanban perdido» conta como «KB perdido»
+- Ficheiros Excel acima de 20 MB são recusados
+- Pede ao browser para não apagar os dados quando lhe falta espaço
+
+### 🔒 Segurança
+- Os estilos injetados na página também são recusados (`style-src` com hash; `data-estilo` em vez de `style`)
+
+### 🐛 Correções
+- No telemóvel, os cartões de backup e de relatórios e a linha do batch ficavam cortados à direita
+- Os avisos («Registo gravado», «Batch não gravado», …) só se viam em Gestão dos Dados. Agora aparecem em qualquer separador; clicar fecha
+- Um aviso novo já não desaparece antes do tempo por causa do anterior
+
+---
+
 ## v5.4.1 — 26 Dez 2026
 
 As correções das v4.38.0 e v4.38.1 da app publicada.

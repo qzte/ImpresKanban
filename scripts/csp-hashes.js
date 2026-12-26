@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Hashes dos <script> e <style> inline no Content-Security-Policy de index.html
-// e dos <script> de v5/index.html (lá os estilos inline são permitidos, v5.4.0).
+// e de v5/index.html.
 //
 // O CSP não tem 'unsafe-inline' em script-src (v4.35.0) nem em style-src
 // (v4.36.0): o browser só usa um <script> ou <style> inline se o SHA-256 do
@@ -35,7 +35,7 @@ const DIRETIVAS = [
 
 const PAGINAS = [
     { pagina: 'index.html', diretivas: DIRETIVAS },
-    { pagina: 'v5/index.html', diretivas: DIRETIVAS.filter(d => d.nome === 'script-src') },
+    { pagina: 'v5/index.html', diretivas: DIRETIVAS },
 ];
 
 function regexDiretiva(nome) {

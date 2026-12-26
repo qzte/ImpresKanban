@@ -4,7 +4,7 @@
 
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { iniciarServidor, abrirApp, criarRegisto, REFERENCIAS, chromium } = require('./helpers');
+const { iniciarServidor, abrirApp, criarRegisto, pastaFalsa, REFERENCIAS, chromium } = require('./helpers');
 
 let browser, servidor, url;
 before(async () => {
@@ -18,38 +18,6 @@ after(async () => {
 
 const FICHEIRO = 'impreskanban_backup.json';
 
-// `inicial`: ficheiros que a pasta já tem (nome → texto).
-async function pastaFalsa(page, inicial = {}) {
-    await page.evaluate(ini => {
-        const raiz = { ...ini }, copias = {};
-        window.__PASTA = { raiz, copias, escritas: 0 };
-        const escritor = (alvo, nome) => ({
-            async write(x) { this.t = (this.t || '') + x; },
-            async close() { alvo[nome] = this.t || ''; window.__PASTA.escritas++; },
-            async abort() {},
-        });
-        const naoExiste = () => Object.assign(new Error('nao existe'), { name: 'NotFoundError' });
-        const dirCopias = {
-            async getFileHandle(nome, op) { return { async createWritable() { return escritor(copias, nome); } }; },
-            async removeEntry(nome) { delete copias[nome]; },
-            keys: async function* () { for (const k of Object.keys(copias)) yield k; },
-        };
-        const handle = {
-            kind: 'directory', name: 'partilhada',
-            async queryPermission() { return 'granted'; },
-            async requestPermission() { return 'granted'; },
-            async getFileHandle(nome, op) {
-                if (!(nome in raiz) && !(op && op.create)) throw naoExiste();
-                return {
-                    async getFile() { const t = raiz[nome]; return { size: t.length, lastModified: 0, async text() { return t; } }; },
-                    async createWritable() { return escritor(raiz, nome); },
-                };
-            },
-            async getDirectoryHandle() { return dirCopias; },
-        };
-        window.showDirectoryPicker = async () => handle;
-    }, inicial);
-}
 const lerBackup = page => page.evaluate(n => { const t = window.__PASTA.raiz[n]; return t ? JSON.parse(t) : null; }, FICHEIRO);
 const avisoVisivel = page => page.evaluate(() => !document.getElementById('backupPastaAviso').classList.contains('hidden'));
 const hoje = '2026-09-23';   // DATA_PADRAO dos helpers

@@ -2,7 +2,7 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 4.38.1 — servida como `index.html`
+**Versão atual:** 4.38.2 — servida como `index.html`
 
 ---
 
@@ -266,6 +266,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **4.38.2** | 26 Dez 2026 | 🐛 Os avisos («Registo gravado», «Batch não gravado») veem-se em qualquer separador |
 | **4.38.1** | 26 Dez 2026 | 🐛 Importar Excel com números e datas; Excel de referências inválido; data entre a meia-noite e a 1h; editar registos antigos |
 | **4.38.0** | 26 Dez 2026 | 🛡️ Proteção dos dados: duas abas já não se apagam, «gravado» só depois de gravado, cópia dos dados danificados, Concatenar fica com a edição mais recente |
 | **4.37.0** | 25 Dez 2026 | 📴 Excel e PDF sem internet (bibliotecas dentro do `index.html`); só o dashboard à vista é desenhado; gráficos com o teclado |
