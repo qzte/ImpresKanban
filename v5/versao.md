@@ -4,6 +4,25 @@
 
 ---
 
+## v5.4.1 — 26 Dez 2026
+
+As correções das v4.38.0 e v4.38.1 da app publicada.
+
+### 🛡️ Proteção dos dados
+- Gravar numa aba já não apaga o que outra gravou: as listas juntam-se, e a outra aba atualiza-se sozinha
+- Se os dados guardados não se conseguem ler, fica uma cópia do original, que se descarrega em Gestão dos Dados › Backup & Recuperação. Importar um backup nessa situação já não a perde
+- **Juntar** um backup fica com a edição mais recente de cada registo, em vez de sempre a local
+- Um Excel de referências inválido, ou que não se consegue gravar, deixa as tabelas como estavam
+
+### 🐛 Correções
+- Importar Excel com números e datas do Excel: a pesquisa do Histórico falhava e as datas ficavam fora dos filtros. Aceita também `DD/MM/AAAA`. Os registos já importados assim são corrigidos ao abrir
+- Importar um Excel pelo botão do backup não fazia nada
+- Entre a meia-noite e a 1h, no verão, o formulário propunha o dia anterior
+- Editar um registo cujo utilizador, origem ou tipo de erro já não está nas referências mantém os valores que tinha
+- Guardar uma edição mostrava «Edição cancelada» em vez de «Registo atualizado com sucesso!»
+
+---
+
 ## v5.4.0 — 25 Dez 2026
 
 ### 🔒 Segunda barreira de segurança

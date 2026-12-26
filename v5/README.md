@@ -2,7 +2,7 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 5.4.0 — `v5/index.html`
+**Versão atual:** 5.4.1 — `v5/index.html`
 
 > ⚠️ **Em validação.** Parte da linha 4.12 e ainda não inclui o que a app publicada (raiz do repositório) ganhou da 4.13 à 4.36.2. Os dados são guardados à parte dos da app publicada.
 
@@ -151,6 +151,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **5.4.1** | 26 Dez 2026 | 🛡️ Proteção dos dados: duas abas, dados danificados, Excel com números e datas, referências inválidas, edição de registos antigos |
 | **5.4.0** | 25 Dez 2026 | 🔒 Só corre o código da app (CSP); indicador de backup verde só com um ficheiro |
 | **5.3.0** | 25 Dez 2026 | 🔒 Backups manipulados não correm código; bibliotecas atuais e offline; dados em IndexedDB; importar backup junta |
 | **5.2.1** | 25 Dez 2026 | 📟 Painel e-ink no mesmo ficheiro da app publicada |

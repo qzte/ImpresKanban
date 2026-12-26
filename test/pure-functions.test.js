@@ -497,7 +497,7 @@ describe('lerQtdKanbans (v4.29.0)', () => {
 describe('filtrarRegistosUtilizaveis normaliza qtdKanbans (v4.36.1)', () => {
     // Um backup JSON com texto/HTML em qtdKanbans entrava sem escape no
     // Histórico e nos totais. Agora fica sempre um inteiro ≥ 1.
-    const { filtrarRegistosUtilizaveis } = carregarFuncoesPuras(['lerQtdKanbans', 'filtrarRegistosUtilizaveis']);
+    const { filtrarRegistosUtilizaveis } = carregarFuncoesPuras(['lerQtdKanbans', 'lerDataExcel', 'filtrarRegistosUtilizaveis']);
     const qtd = v => filtrarRegistosUtilizaveis([{ uuid: 'a', qtdKanbans: v }])[0].qtdKanbans;
 
     for (const [valor, esperado] of [[3, 3], ['4', 4], [' 5 ', 5]]) {
@@ -568,4 +568,53 @@ describe('backup na pasta partilhada', () => {
         assert.equal(f.deveCopiar(actual, 'A', 1000, 2000), false);
         assert.equal(f.deveCopiar(actual, 'A', 0, 3600000), true);
     });
+});
+
+describe('fundirRegistos (v4.38.0)', () => {
+    const { fundirRegistos } = carregarFuncoesPuras(['modificadoDepois', 'fundirRegistos']);
+    const r = (uuid, dia = 1, extra = {}) => ({ uuid, dataModificacao: `2026-09-0${dia}T10:00:00.000Z`, ...extra });
+    const base = new Map([r('a'), r('b')].map(x => [x.uuid, x.dataModificacao]));
+    const ids = lista => Array.from(lista, x => x.uuid).sort();
+
+    test('fica o que cada lado acrescentou', () => {
+        assert.deepEqual(ids(fundirRegistos(base, [r('a'), r('b'), r('meu')], [r('a'), r('b'), r('dele')])), ['a', 'b', 'dele', 'meu']);
+    });
+    test('o que um dos lados eliminou não volta', () => {
+        assert.deepEqual(ids(fundirRegistos(base, [r('a')], [r('a'), r('b')])), ['a']);
+        assert.deepEqual(ids(fundirRegistos(base, [r('a'), r('b')], [r('a')])), ['a']);
+    });
+    test('uma edição de um só lado fica, seja qual for', () => {
+        const editado = r('a', 5, { obs: 'x' });
+        assert.equal(fundirRegistos(base, [editado, r('b')], [r('a'), r('b')])[0].obs, 'x');
+        assert.equal(fundirRegistos(base, [r('a'), r('b')], [editado, r('b')])[0].obs, 'x');
+    });
+    test('editado nos dois lados: fica a edição mais recente', () => {
+        const cedo = r('a', 3, { obs: 'cedo' }), tarde = r('a', 4, { obs: 'tarde' });
+        assert.equal(fundirRegistos(base, [cedo], [tarde])[0].obs, 'tarde');
+        assert.equal(fundirRegistos(base, [tarde], [cedo])[0].obs, 'tarde');
+    });
+    test('editado aqui e eliminado lá: a edição não se perde', () => {
+        assert.deepEqual(ids(fundirRegistos(base, [r('a', 5), r('b')], [r('b')])), ['a', 'b']);
+    });
+});
+
+describe('lerDataExcel (v4.38.1)', () => {
+    const { lerDataExcel } = carregarFuncoesPuras(['lerDataExcel']);
+    const casos = [
+        [46266, '2026-09-01'], [46266.9, '2026-09-01'], ['2026-09-01', '2026-09-01'], ['2026-09-01T10:00:00Z', '2026-09-01'],
+        ['01/09/2026', '2026-09-01'], ['1-9-2026', '2026-09-01'], ['1/9/2026 10:30', '2026-09-01'],
+        ['31/02/2026', ''], ['ontem', ''], ['', ''], [undefined, ''], [-5, ''], [NaN, ''],
+    ];
+    for (const [valor, esperado] of casos) {
+        test(`${JSON.stringify(valor)} → "${esperado}"`, () => assert.equal(lerDataExcel(valor), esperado));
+    }
+    test('ficheiro com base 1904', () => assert.equal(lerDataExcel(46266 - 1462, true), '2026-09-01'));
+});
+
+test('a v5 usa as mesmas funções de junção e de datas que a app publicada', () => {
+    const { extrairFuncao, lerIndexHtml } = require('./../scripts/lib/extract-scripts.js');
+    const v5 = require('fs').readFileSync(require('path').join(__dirname, '..', 'v5', 'index.html'), 'utf8');
+    for (const nome of ['modificadoDepois', 'fundirRegistos', 'juntarDanificado', 'lerDataExcel']) {
+        assert.equal(extrairFuncao(v5, nome), extrairFuncao(lerIndexHtml(), nome), nome);
+    }
 });

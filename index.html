@@ -30,8 +30,8 @@
            cabeçalho, só o próprio HTML. Testado em e2e/csp.e2e.js. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
-        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-LnMYwxKauFNJu4sNyJID6xU7M0cZwnhad0F30ie/7cs=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
-        style-src 'self' 'sha256-nEUuxKIzV/cyo4HcHm+VUi8HcPncM6SLDrGFUyoF6D4=' https://fonts.googleapis.com;
+        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-0VACLN5t/Y8KI3K7JD0fvwrrvhAnzON69pTRahNXk9M=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'self' 'sha256-SJNxxnASVKHksmByHTa15Sm5VxPdLa9LVU4YexxaJjI=' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
         connect-src 'self';
@@ -111,7 +111,7 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v4.37.0 - MEDICAL BRUTALIST DESIGN
+           KANBAN KPI ANALYZER v4.38.1 - MEDICAL BRUTALIST DESIGN
            Healthcare Professional Interface
 
            Histórico de versões: versao.md (o changelog que estava aqui
@@ -2743,6 +2743,10 @@
                     <h3 data-estilo="margin: 0 0 var(--space-md) 0; display: flex; align-items: center; gap: 0.5rem; color: var(--text-primary);">
                         <span>💾</span> Backup & Recuperação
                     </h3>
+                    <div class="alert alert-warning hidden" id="dadosDanificados" data-estilo="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+                        <span>Houve registos gravados que não se conseguiram ler. Ficou guardada uma cópia do original, para se poder recuperar.</span>
+                        <button class="btn btn-secondary" type="button" data-acao="descarregarDadosDanificados">Descarregar a cópia</button>
+                    </div>
                     <div data-estilo="font-size: 0.85rem; color: var(--text-muted); margin-bottom: var(--space-md);" id="backupInfo">
                         Último backup: <span id="backupTimestamp">Nunca</span>
                     </div>
@@ -2989,7 +2993,7 @@
                 const timestamp = new Date().toISOString();
                 const backup = await criarObjetoBackup(timestamp);
                 const dataStr = JSON.stringify(backup);
-                const dataBackup = timestamp.split('T')[0].replace(/-/g, '');
+                const dataBackup = formatarDataParaInput(new Date()).replace(/-/g, '');
                 const fileName = `Kanban_Backup_Semanal_${dataBackup}.json`;
                 const dataBlob = new Blob([dataStr], { type: 'application/json' });
 
@@ -3110,6 +3114,9 @@
             ];
         }
         const STORAGE_KEY = 'kanban_registos';
+        // Cópias do texto original dos registos quando não se conseguiu ler:
+        // [{ quando, texto }] (v4.38.0) — ver gravarRegistos()
+        const STORAGE_DANIFICADOS = 'kanban_registos_danificados';
         const STORAGE_REF_ARTIGO = 'kanban_ref_artigo';
         const STORAGE_REF_SERVICOS = 'kanban_ref_servicos';
         const STORAGE_REF_UTILIZADORES = 'kanban_ref_utilizadores';
@@ -3134,6 +3141,7 @@
         // dados da aplicação, sem tocar no resto da origem (v4.11.2)
         const CHAVES_STORAGE_APP = [
             STORAGE_KEY,
+            STORAGE_DANIFICADOS,
             STORAGE_KEY + '_version',
             STORAGE_REF_ARTIGO,
             STORAGE_REF_SERVICOS,
@@ -3206,16 +3214,47 @@
             return _idbPromise;
         }
 
-        function idbObjectStore(modo) {
-            return abrirIndexedDB().then(db => db.transaction(IDB_OBJECT_STORE, modo).objectStore(IDB_OBJECT_STORE));
-        }
-
-        function idbRequestParaPromise(req) {
+        /**
+         * Corre `acao(store)` numa transação e só resolve quando ela fica
+         * mesmo gravada (oncomplete) — o sucesso do pedido não chega: a
+         * transação ainda pode ser anulada (ex.: disco cheio) e a app dizia
+         * «gravado» sem ter gravado (v4.38.0).
+         * O erro traz `semIndexedDB` se a base de dados nem abriu: só nesse
+         * caso faz sentido usar o localStorage.
+         * @returns {Promise<*>} o result do IDBRequest devolvido por `acao`
+         */
+        async function idbTransacao(modo, acao) {
+            let t;
+            for (let tentativa = 1; !t; tentativa++) {
+                let db;
+                try {
+                    db = await abrirIndexedDB();
+                } catch (e) {
+                    throw Object.assign(new Error('IndexedDB indisponível'), { semIndexedDB: true, cause: e });
+                }
+                try {
+                    t = db.transaction(IDB_OBJECT_STORE, modo);
+                } catch (e) {
+                    // Ligação fechada pelo browser: reabrir uma vez
+                    _idbPromise = null;
+                    if (tentativa > 1) throw e;
+                }
+            }
             return new Promise((resolve, reject) => {
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
+                let pedido;
+                t.oncomplete = () => resolve(pedido?.result);
+                t.onabort = () => reject(t.error || pedido?.error || new Error('gravação interrompida'));
+                try {
+                    pedido = acao(t.objectStore(IDB_OBJECT_STORE));
+                } catch (e) {
+                    try { t.abort(); } catch (e2) { /* já terminou */ }
+                    reject(e);
+                }
             });
         }
+
+        const erroDeQuota = e => !!e && (e.name === 'QuotaExceededError' ||
+            e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
 
         // Implementação de fallback sobre localStorage — idêntica à wrapper
         // única que existiu entre v4.21.0 e v4.22.0, mantida como último
@@ -3233,10 +3272,8 @@
                 localStorage.setItem(chave, valor);
                 return { ok: true, quotaExcedida: false, erro: null };
             } catch (e) {
-                const quotaExcedida = !!e && (e.name === 'QuotaExceededError' ||
-                    e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
                 console.warn(`⚠️ Falha ao gravar "${chave}" no localStorage:`, e);
-                return { ok: false, quotaExcedida, erro: e };
+                return { ok: false, quotaExcedida: erroDeQuota(e), erro: e };
             }
         }
         function _storageRemoveLS(chave) {
@@ -3258,8 +3295,7 @@
          */
         async function storageGet(chave) {
             try {
-                const store = await idbObjectStore('readonly');
-                const valor = await idbRequestParaPromise(store.get(chave));
+                const valor = await idbTransacao('readonly', store => store.get(chave));
                 return valor === undefined ? null : valor;
             } catch (e) {
                 return _storageGetLS(chave);
@@ -3274,19 +3310,16 @@
          */
         async function storageSet(chave, valor) {
             try {
-                const store = await idbObjectStore('readwrite');
-                await idbRequestParaPromise(store.put(valor, chave));
+                await idbTransacao('readwrite', store => store.put(valor, chave));
                 return { ok: true, quotaExcedida: false, erro: null };
             } catch (e) {
+                // localStorage só quando não há IndexedDB: com ele a funcionar,
+                // o que se gravasse ali nunca mais era lido (v4.38.0)
+                if (e.semIndexedDB) return _storageSetLS(chave, valor);
                 // Espaço esgotado é sinalizado à parte para quem chama poder
-                // mostrar uma mensagem acionável (v4.11.2) — não cai para
-                // localStorage, que partilha a mesma quota de origem
-                const quotaExcedida = !!e && (e.name === 'QuotaExceededError' || e.code === 22);
-                if (quotaExcedida) {
-                    console.warn(`⚠️ Quota esgotada ao gravar "${chave}":`, e);
-                    return { ok: false, quotaExcedida: true, erro: e };
-                }
-                return _storageSetLS(chave, valor);
+                // mostrar uma mensagem acionável (v4.11.2)
+                console.warn(`⚠️ Falha ao gravar "${chave}":`, e);
+                return { ok: false, quotaExcedida: erroDeQuota(e), erro: e };
             }
         }
 
@@ -3298,11 +3331,12 @@
          */
         async function storageRemove(chave) {
             try {
-                const store = await idbObjectStore('readwrite');
-                await idbRequestParaPromise(store.delete(chave));
+                await idbTransacao('readwrite', store => store.delete(chave));
                 return true;
             } catch (e) {
-                return _storageRemoveLS(chave);
+                if (e.semIndexedDB) return _storageRemoveLS(chave);
+                console.warn(`⚠️ Falha ao remover "${chave}":`, e);
+                return false;
             }
         }
 
@@ -3347,6 +3381,187 @@
             return storageSet(chave, JSON.stringify(valor));
         }
 
+        // ==========================================
+        // GRAVAR OS REGISTOS SEM APAGAR OS DE OUTRA ABA (v4.38.0)
+        // ==========================================
+        // Cada aba tem a lista toda em memória; gravá-la às cegas apagava o que
+        // outra aba tivesse gravado entretanto. Agora, na mesma transação, lê-se
+        // o que está gravado e, se não for o que esta aba conhece, juntam-se as
+        // duas listas a partir da última versão comum (_baseRegistos).
+        let _textoRegistos = null;       // texto gravado que esta aba conhece
+        let _baseRegistos = new Map();   // uuid → dataModificacao nessa versão
+        let _filaRegistos = Promise.resolve();
+        const canalRegistos = typeof BroadcastChannel === 'function' ? new BroadcastChannel('kanban_registos') : null;
+
+        function mapaDeVersoes(lista) {
+            return new Map(lista.map(r => [r.uuid, r.dataModificacao]));
+        }
+
+        function lembrarRegistosGravados(texto, lista) {
+            _textoRegistos = texto;
+            _baseRegistos = mapaDeVersoes(lista);
+        }
+
+        /** Texto gravado → lista; null se não se consegue ler (dados danificados). */
+        function lerListaRegistos(texto) {
+            if (!texto) return [];
+            try {
+                const lista = JSON.parse(texto);
+                return Array.isArray(lista) ? filtrarRegistosUtilizaveis(lista) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        /** A data de modificação `a` é mais recente do que `b`? Sem data válida em `a`, não. */
+        function modificadoDepois(a, b) {
+            const ta = Date.parse(a), tb = Date.parse(b);
+            return !Number.isNaN(ta) && (Number.isNaN(tb) || ta > tb);
+        }
+
+        /**
+         * Junta duas listas que partiram da mesma versão. Fica o que qualquer
+         * das duas acrescentou, editou ou eliminou; o mesmo registo editado nas
+         * duas fica na versão mais recente. Entre eliminar e editar: ganha
+         * `meus` (o que se acabou de fazer nesta aba).
+         * @param {Map<string,string>} base - uuid → dataModificacao da versão comum
+         */
+        function fundirRegistos(base, meus, deles) {
+            const mudou = r => !base.has(r.uuid) || base.get(r.uuid) !== r.dataModificacao;
+            const porUuid = new Map(meus.map(r => [r.uuid, r]));
+            const uuidsDeles = new Set(deles.map(r => r.uuid));
+            const lista = [];
+            deles.forEach(dele => {
+                const meu = porUuid.get(dele.uuid);
+                if (!meu) {
+                    if (!base.has(dele.uuid)) lista.push(dele); // senão, eliminado aqui
+                } else {
+                    const ficaOMeu = mudou(meu) && !(mudou(dele) && modificadoDepois(dele.dataModificacao, meu.dataModificacao));
+                    lista.push(ficaOMeu ? meu : dele);
+                }
+            });
+            meus.forEach(meu => {
+                if (!uuidsDeles.has(meu.uuid) && mudou(meu)) lista.push(meu); // senão, eliminado lá
+            });
+            return lista;
+        }
+
+        /** Acrescenta `texto` às cópias de dados danificados (sem repetir). Devolve o JSON a gravar. */
+        function juntarDanificado(copiasTexto, texto) {
+            let copias = [];
+            try { copias = JSON.parse(copiasTexto) || []; } catch (e) { /* recomeça */ }
+            if (!Array.isArray(copias)) copias = [];
+            if (!copias.some(c => c.texto === texto)) copias.push({ quando: new Date().toISOString(), texto });
+            return JSON.stringify(copias);
+        }
+
+        /**
+         * Grava `registos`, juntando o que outra aba tenha gravado. Se o que está
+         * gravado não se consegue ler, guarda uma cópia na mesma transação — se a
+         * cópia não couber, também não se substitui o original.
+         * @param {boolean} substituir - true: esta lista substitui tudo (repor um backup)
+         * @returns {Promise<{ok: boolean, quotaExcedida: boolean, erro: (Error|null)}>}
+         */
+        function gravarRegistos(substituir = false) {
+            const executar = async () => {
+                const meus = registos.slice();
+                let final, texto, danificado;
+                const preparar = gravado => {
+                    final = meus;
+                    danificado = false;
+                    if (gravado && gravado !== _textoRegistos) {
+                        const deles = lerListaRegistos(gravado);
+                        danificado = deles === null;
+                        if (deles && !substituir) final = fundirRegistos(_baseRegistos, meus, deles);
+                    } else if (!gravado && _textoRegistos && !substituir) {
+                        final = fundirRegistos(_baseRegistos, meus, []); // outra aba limpou tudo
+                    }
+                    texto = JSON.stringify(final);
+                };
+                try {
+                    await idbTransacao('readwrite', store => {
+                        const pedido = store.get(STORAGE_KEY);
+                        pedido.onsuccess = () => {
+                            const gravado = pedido.result ?? null;
+                            preparar(gravado);
+                            if (danificado) {
+                                const copias = store.get(STORAGE_DANIFICADOS);
+                                copias.onsuccess = () => store.put(juntarDanificado(copias.result, gravado), STORAGE_DANIFICADOS);
+                            }
+                            store.put(texto, STORAGE_KEY);
+                        };
+                        return pedido;
+                    });
+                } catch (e) {
+                    if (!e.semIndexedDB) {
+                        console.warn('⚠️ Falha ao gravar os registos:', e);
+                        return { ok: false, quotaExcedida: erroDeQuota(e), erro: e };
+                    }
+                    const gravado = _storageGetLS(STORAGE_KEY);
+                    preparar(gravado);
+                    if (danificado) {
+                        const copia = _storageSetLS(STORAGE_DANIFICADOS, juntarDanificado(_storageGetLS(STORAGE_DANIFICADOS), gravado));
+                        if (!copia.ok) return copia;
+                    }
+                    const resultado = _storageSetLS(STORAGE_KEY, texto);
+                    if (!resultado.ok) return resultado;
+                }
+                // `registos` pode ter mudado enquanto se gravava
+                if (final !== meus) registos = fundirRegistos(mapaDeVersoes(meus), registos, final);
+                lembrarRegistosGravados(texto, final);
+                if (danificado) await mostrarDadosDanificados();
+                canalRegistos?.postMessage('gravado');
+                return { ok: true, quotaExcedida: false, erro: null };
+            };
+            const resultado = _filaRegistos.then(executar).then(r => {
+                // Quem chama vai repor a lista de antes, onde pode faltar o que
+                // chegou de outra aba: sem versão de partida, a próxima gravação
+                // junta tudo em vez de o dar como eliminado
+                if (!r.ok) lembrarRegistosGravados(null, []);
+                return r;
+            });
+            _filaRegistos = resultado.catch(() => {});
+            return resultado;
+        }
+
+        /** Outra aba gravou: trazer para aqui o que mudou. */
+        function atualizarDeOutraAba() {
+            _filaRegistos = _filaRegistos.then(async () => {
+                const texto = await storageGet(STORAGE_KEY);
+                if (texto === _textoRegistos) return;
+                const deles = lerListaRegistos(texto);
+                if (deles === null) return;
+                registos = fundirRegistos(_baseRegistos, registos, deles);
+                lembrarRegistosGravados(texto, deles);
+                await atualizarInterface();
+                if (!document.getElementById('opHistorico')?.classList.contains('hidden')) aplicarFiltrosHistorico();
+            }).catch(e => console.warn('⚠️ Falha ao atualizar a partir de outra aba:', e));
+        }
+
+        /** Guarda já uma cópia do texto que não se conseguiu ler (melhor esforço: gravarRegistos volta a tentar). */
+        async function guardarDadosDanificados(texto) {
+            await storageSet(STORAGE_DANIFICADOS, juntarDanificado(await storageGet(STORAGE_DANIFICADOS), texto));
+            await mostrarDadosDanificados();
+        }
+
+        async function mostrarDadosDanificados() {
+            const copias = await storageGetJSON(STORAGE_DANIFICADOS, [], Array.isArray);
+            document.getElementById('dadosDanificados')?.classList.toggle('hidden', copias.length === 0);
+        }
+
+        async function descarregarDadosDanificados() {
+            const copias = await storageGet(STORAGE_DANIFICADOS);
+            if (!copias) return;
+            const url = URL.createObjectURL(new Blob([copias], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Kanban_Dados_Danificados_${formatarDataParaInput(new Date())}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
         // Chave de controlo da migração — não é copiada para o IndexedDB,
         // fica sempre em localStorage (também não entra em CHAVES_STORAGE_APP
         // por isso: um "Limpar Tudo" não deve reabrir a porta a remigrar
@@ -3364,6 +3579,9 @@
          */
         async function migrarLocalStorageParaIndexedDB() {
             if (_storageGetLS(STORAGE_MIGRADO_IDB) === '1') return;
+            // Sem IndexedDB os dados já estão onde têm de estar: «migrar»
+            // gravava-os no localStorage e apagava-os a seguir (v4.38.0)
+            try { await abrirIndexedDB(); } catch (e) { return; }
 
             let algumaFalha = false;
             for (const chave of CHAVES_STORAGE_APP) {
@@ -3753,7 +3971,8 @@
             } else {
                 // Gravação falhou: reverter os registos deste batch em memória
                 // para não ficarem "adicionados" sem terem sido persistidos
-                registos.splice(registos.length - novos.length, novos.length);
+                const falhados = new Set(novos);
+                registos = registos.filter(r => !falhados.has(r));
             }
             await atualizarInterface();
             return gravado;
@@ -4154,7 +4373,7 @@
             await mostrarCitacao();
 
             // Definir data atual
-            document.getElementById('data').valueAsDate = new Date();
+            document.getElementById('data').value = formatarDataParaInput(new Date()); // local; valueAsDate usa UTC (v4.38.1)
 
             // Migrar dados de instalações ≤ v4.22.0 do localStorage para o
             // IndexedDB (v4.23.0) ANTES de os carregar — sem isto, uma
@@ -4170,6 +4389,9 @@
 
             // Painel e-ink (v4.24.0): com os registos já carregados, retoma a pasta lembrada e grava o resumo
             universoKanbans = await storageGetJSON(STORAGE_UNIVERSO, {}, v => v && typeof v === 'object' && !Array.isArray(v));
+            if (canalRegistos) canalRegistos.onmessage = atualizarDeOutraAba;
+            atualizarDeOutraAba(); // o que outra aba gravou durante o arranque
+            await mostrarDadosDanificados();
             ligarUniversoPainel();
             ligarPainelEink();
             ligarBackupPasta();   // v4.32.0: backup automático na pasta partilhada
@@ -4372,6 +4594,7 @@
                 // apagava também dados de outras páginas alojadas na mesma
                 // origem (ex.: outros projetos no mesmo GitHub Pages) — v4.11.2
                 await Promise.all(CHAVES_STORAGE_APP.map(chave => storageRemove(chave)));
+                canalRegistos?.postMessage('limpo');
                 await atualizarInterface(); await atualizarInterfaceReferencias();
                 mostrarAlerta('✅ Todos os dados foram limpos com sucesso!<br>A aplicação vai reiniciar.', 'success');
                 setTimeout(() => { location.reload(); }, 2000);
@@ -4508,28 +4731,40 @@
                     const msg = `Foram encontrados ${dadosExcel.length} registos.\n\nDeseja importar e ADICIONAR aos dados existentes?\n\nATENÇÃO: Os registos atuais (${registos.length}) serão mantidos.`;
                     if (!confirm(msg)) return;
 
-                    const dadosImportados = dadosExcel.map(r => ({
-                        uuid: r.UUID || gerarUUID(),
-                        id: r.ID || Date.now() + Math.random(),
-                        data: r.Data || '',
-                        utilizadorUUID: r['Utilizador UUID'] || '',
-                        utilizadorNome: r['Utilizador Nome'] || '',
-                        utilizadorEmail: r['Utilizador Email'] || '',
-                        servicoId: r['Serviço ID'] || '',
-                        servico: r['Serviço'] || '',
-                        local: r.Local || '',
-                        artigo: r.Artigo || '',
-                        artigoDescricao: r['Artigo Descrição'] || '',
-                        idTag: r['ID Tag'] || '',
-                        armazem: r['Armazém'] || '',
-                        origem: r.Origem || '',
-                        qtdKanbans: lerQtdKanbans(r['Quantidade Kanbans']) ?? 1,
-                        tipoErro: r['Tipo Erro'] || '',
-                        ultimoEstadoRFID: r['Ultimo Estado do RFID'] || r['Último Estado do RFID'] || '',
-                        obs: r['Observações'] || '',
-                        timestamp: r.Timestamp || new Date().toISOString(),
-                        dataModificacao: r['Data Modificação'] || new Date().toISOString()
-                    }));
+                    const base1904 = !!workbook.Workbook?.WBProps?.date1904;
+                    const dadosImportados = dadosExcel.map(r => {
+                        const texto = campo => String(r[campo] ?? '').trim();
+                        // Só um instante válido: um inválido rebentava a ordenação
+                        const instante = v => typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : new Date().toISOString();
+                        // Valores canónicos das referências, como no formulário. O
+                        // Excel perde os zeros à esquerda quando a célula é numérica
+                        const servicoRef = encontrarServico(texto('Serviço ID'));
+                        const artigoRef = encontrarArtigo(texto('Artigo'));
+                        const zeros = (campo, n) => typeof r[campo] === 'number' ? texto(campo).padStart(n, '0') : texto(campo);
+                        return {
+                            uuid: texto('UUID') || gerarUUID(),
+                            id: r.ID || Date.now() + Math.random(),
+                            data: lerDataExcel(r.Data, base1904),
+                            utilizadorUUID: texto('Utilizador UUID'),
+                            utilizadorNome: texto('Utilizador Nome'),
+                            utilizadorEmail: texto('Utilizador Email'),
+                            servicoId: servicoRef ? String(servicoRef.ID_Servico) : texto('Serviço ID'),
+                            servico: texto('Serviço'),
+                            local: texto('Local'),
+                            artigo: artigoRef ? String(artigoRef.CODIGO) : zeros('Artigo', 10),
+                            artigoDescricao: texto('Artigo Descrição'),
+                            idTag: texto('ID Tag'),
+                            armazem: zeros('Armazém', 2),
+                            origem: texto('Origem'),
+                            qtdKanbans: lerQtdKanbans(r['Quantidade Kanbans']) ?? 1,
+                            tipoErro: texto('Tipo Erro'),
+                            ultimoEstadoRFID: texto('Ultimo Estado do RFID') || texto('Último Estado do RFID'),
+                            obs: texto('Observações'),
+                            timestamp: instante(r.Timestamp),
+                            dataModificacao: instante(r['Data Modificação'])
+                        };
+                    });
+                    const semData = dadosImportados.filter(r => !r.data).length;
 
                     // Um registo com UUID é duplicado se esse UUID já existe — é a
                     // identidade do registo, como na importação de backup JSON.
@@ -4538,24 +4773,26 @@
                     // sem UUID (folhas antigas) caem na comparação por campos (v4.30.0)
                     const uuidsExistentes = new Set(registos.map(r => r.uuid).filter(Boolean));
                     let adicionados = 0, duplicados = 0;
+                    const novos = new Set();
                     dadosExcel.forEach((linha, i) => {
                         const novoRegisto = dadosImportados[i];
-                        const repetido = linha.UUID
+                        const repetido = String(linha.UUID ?? '').trim()
                             ? uuidsExistentes.has(novoRegisto.uuid)
                             : validarDuplicados(novoRegisto);
                         if (repetido) { duplicados++; }
-                        else { registos.push(novoRegisto); uuidsExistentes.add(novoRegisto.uuid); adicionados++; }
+                        else { registos.push(novoRegisto); novos.add(novoRegisto); uuidsExistentes.add(novoRegisto.uuid); adicionados++; }
                     });
 
                     if (await salvarDados()) {
                         let mensagem = `✅ Importação concluída!<br>${adicionados} registos adicionados`;
                         if (duplicados > 0) mensagem += `<br>⚠️ ${duplicados} duplicados ignorados`;
+                        if (semData > 0) mensagem += `<br>⚠️ ${semData} linhas sem data válida (use DD/MM/AAAA) — não aparecem nos filtros por data`;
                         mensagem += `<br>Total atual: ${registos.length} registos`;
-                        mostrarAlerta(mensagem, 'success');
+                        mostrarAlerta(mensagem, semData > 0 ? 'warning' : 'success', semData > 0 ? 15000 : undefined);
                     } else {
                         // Gravação falhou: reverter os registos importados em memória
                         // para não ficarem "adicionados" sem terem sido persistidos
-                        registos.splice(registos.length - adicionados, adicionados);
+                        registos = registos.filter(r => !novos.has(r));
                     }
                     await atualizarInterface();
 
@@ -4695,11 +4932,11 @@
 
                 const concatenar = confirm(
                     `Concatenar com os dados atuais?\n\n` +
-                    `OK = Concatenar (junta os registos do backup aos atuais, sem duplicar por UUID)\n` +
+                    `OK = Concatenar (junta os registos do backup aos atuais; o mesmo registo fica na versão mais recente)\n` +
                     `Cancelar = Substituir (os dados atuais serão APAGADOS e substituídos pelos do backup)`
                 );
 
-                let registosAdicionados = 0;
+                let registosAdicionados = 0, registosAtualizados = 0;
 
                 // Guardar estado anterior para reverter se a gravação falhar
                 // (ex.: quota esgotada) e não perder os dados atuais em memória.
@@ -4711,13 +4948,17 @@
 
                 if (concatenar) {
                     // Concatenar: juntar registos, evitando duplicados por UUID
-                    const uuidsAtuais = new Set(registos.map(r => r.uuid).filter(Boolean));
+                    // e ficando com a edição mais recente de cada registo (v4.38.0)
+                    const posicoes = new Map(registos.map((r, i) => [r.uuid, i]));
                     (backup.registos || []).forEach(r => {
                         if (!r.uuid) r.uuid = gerarUUID();
-                        if (!uuidsAtuais.has(r.uuid)) {
-                            registos.push(r);
-                            uuidsAtuais.add(r.uuid);
+                        const i = posicoes.get(r.uuid);
+                        if (i === undefined) {
+                            posicoes.set(r.uuid, registos.push(r) - 1);
                             registosAdicionados++;
+                        } else if (modificadoDepois(r.dataModificacao, registos[i].dataModificacao)) {
+                            registos[i] = r;
+                            registosAtualizados++;
                         }
                     });
 
@@ -4754,7 +4995,7 @@
                     return r;
                 });
 
-                if (await salvarDados()) {
+                if (await salvarDados({ substituir: !concatenar })) {
                     await salvarReferencias();
                     await atualizarInterface();
                     await atualizarInterfaceReferencias();
@@ -4767,6 +5008,7 @@
                         concatenar
                             ? `✅ Backup concatenado com sucesso!<br>` +
                               `<strong>Registos novos adicionados:</strong> ${registosAdicionados}<br>` +
+                              `<strong>Atualizados (edição mais recente no backup):</strong> ${registosAtualizados}<br>` +
                               `<strong>Total de registos:</strong> ${registos.length}<br>` +
                               `<strong>Kanbans:</strong> ${registos.reduce((s,r) => s + (r.qtdKanbans||1), 0)}`
                             : `✅ Backup restaurado com sucesso!<br>` +
@@ -4862,6 +5104,11 @@
 
             const reader = new FileReader();
             reader.onload = async function(e) {
+                // Um ficheiro recusado deixava as tabelas novas (incompletas) em
+                // memória, e um backup feito a seguir saía sem elas (v4.38.1)
+                const anteriores = { tArtigo, tServicos, tUtilizadores, tErros, tOrigem };
+                const reporTabelas = () => { ({ tArtigo, tServicos, tUtilizadores, tErros, tOrigem } = anteriores); };
+                let guardadas = false;
                 try {
                     const data = new Uint8Array(e.target.result);
                     const workbook = XLSX.read(data, { type: 'array' });
@@ -4965,12 +5212,18 @@
 
                     // Validar estrutura das tabelas
                     if (!validarEstruturaReferencias()) {
+                        reporTabelas();
                         mostrarLoadingReferencia(false);
                         return;
                     }
 
                     // Salvar no localStorage
-                    await salvarReferencias();
+                    if (!(await salvarReferencias())) {
+                        reporTabelas();
+                        mostrarLoadingReferencia(false);
+                        return;
+                    }
+                    guardadas = true;
 
                     // Atualizar interface
                     await atualizarInterfaceReferencias();
@@ -4986,6 +5239,7 @@
                     mostrarAlertaReferencia(msg, 'success');
                     
                 } catch (error) {
+                    if (!guardadas) reporTabelas();
                     mostrarLoadingReferencia(false);
                     mostrarAlertaReferencia('❌ Erro ao carregar ficheiro: ' + error.message, 'warning');
                 }
@@ -5088,23 +5342,30 @@
         }
 
         async function salvarReferencias() {
-            const resultados = await Promise.all([
-                storageSetJSON(STORAGE_REF_ARTIGO, tArtigo),
-                storageSetJSON(STORAGE_REF_SERVICOS, tServicos),
-                storageSetJSON(STORAGE_REF_UTILIZADORES, tUtilizadores),
-                storageSetJSON(STORAGE_REF_ERROS, tErros),
-                storageSetJSON(STORAGE_REF_ORIGEM, tOrigem),  // NOVO: Salvar origens
-            ]);
-            if (resultados.every(r => r.ok)) backupPasta.alterado();   // v4.32.0: as referências também vão no backup da pasta
-            const falha = resultados.find(r => !r.ok);
+            // As 5 tabelas na mesma transação: ou ficam todas, ou nenhuma (v4.38.1)
+            const tabelas = [
+                [STORAGE_REF_ARTIGO, tArtigo], [STORAGE_REF_SERVICOS, tServicos], [STORAGE_REF_UTILIZADORES, tUtilizadores],
+                [STORAGE_REF_ERROS, tErros], [STORAGE_REF_ORIGEM, tOrigem]
+            ].map(([chave, tabela]) => [chave, JSON.stringify(tabela)]);
+            let falha = null;
+            try {
+                await idbTransacao('readwrite', store => tabelas.map(([chave, texto]) => store.put(texto, chave))[0]);
+            } catch (e) {
+                falha = e.semIndexedDB
+                    ? tabelas.map(([chave, texto]) => _storageSetLS(chave, texto)).find(r => !r.ok)
+                    : { quotaExcedida: erroDeQuota(e), erro: e };
+            }
             if (falha) {
                 mostrarAlertaReferencia(
                     falha.quotaExcedida
-                        ? '❌ Espaço de armazenamento esgotado — as referências podem não ter ficado todas gravadas.'
+                        ? '❌ Espaço de armazenamento esgotado — as referências NÃO foram gravadas.'
                         : 'Erro ao salvar referências: ' + falha.erro.message,
                     'warning'
                 );
+                return false;
             }
+            backupPasta.alterado();   // v4.32.0: as referências também vão no backup da pasta
+            return true;
         }
 
         // Garantir funções de referência no escopo global
@@ -6023,13 +6284,20 @@
             const servicoRef = encontrarServico(servicoIdIntroduzido);
             const artigoRef = encontrarArtigo(artigoIntroduzido);
 
-            if (tServicos.length > 0 && !servicoRef) {
+            // Ao editar, o serviço/artigo que o registo já tinha é aceite mesmo que
+            // tenha saído das referências — não se conseguia mudar nem as
+            // observações de um registo antigo (v4.38.1)
+            const original = registoEmEdicao ? registos.find(r => r.uuid === registoEmEdicao) : null;
+            const servicoAntigo = !servicoRef && original && String(original.servicoId ?? '') === servicoIdIntroduzido ? original : null;
+            const artigoAntigo = !artigoRef && original && String(original.artigo ?? '') === artigoIntroduzido ? original : null;
+
+            if (tServicos.length > 0 && !servicoRef && !servicoAntigo) {
                 mostrarAlerta('⚠️ ID de Serviço não existe nas referências.\n\nSelecione um serviço da lista para que o registo fique associado à descrição e local corretos.', 'warning');
                 document.getElementById('servicoId').focus();
                 return;
             }
 
-            if (tArtigo.length > 0 && !artigoRef) {
+            if (tArtigo.length > 0 && !artigoRef && !artigoAntigo) {
                 mostrarAlerta('⚠️ Código de Artigo não existe nas referências.\n\nSelecione um artigo da lista — o Armazém é preenchido automaticamente a partir dele.', 'warning');
                 document.getElementById('artigo').focus();
                 return;
@@ -6048,16 +6316,19 @@
                 // mesmo artigo/serviço é sempre gravado da mesma forma (ex.: código
                 // com os zeros à esquerda) e agrupa corretamente nos dashboards
                 servicoId: servicoRef ? String(servicoRef.ID_Servico) : servicoIdIntroduzido,
-                servico: servicoRef ? (servicoRef.Servico || '') : document.getElementById('servico').value.trim(),
-                local: servicoRef ? (servicoRef.Local || '') : document.getElementById('local').value.trim(),
+                servico: servicoRef ? (servicoRef.Servico || '') : servicoAntigo ? (servicoAntigo.servico || '') : document.getElementById('servico').value.trim(),
+                local: servicoRef ? (servicoRef.Local || '') : servicoAntigo ? (servicoAntigo.local || '') : document.getElementById('local').value.trim(),
                 artigo: artigoRef ? String(artigoRef.CODIGO) : artigoIntroduzido,
-                artigoDescricao: artigoRef ? (artigoRef.DESCRICAO_CODIGO || artigoRef.DESCRICAO || '') : document.getElementById('artigoDescricao').value.trim(),
+                artigoDescricao: artigoRef ? (artigoRef.DESCRICAO_CODIGO || artigoRef.DESCRICAO || '') : artigoAntigo ? (artigoAntigo.artigoDescricao || '') : document.getElementById('artigoDescricao').value.trim(),
                 idTag: document.getElementById('idTag').value.trim(),
-                armazem: artigoRef ? String(artigoRef.ARMAZEM || '') : document.getElementById('armazem').value.trim(),
+                armazem: artigoRef ? String(artigoRef.ARMAZEM || '') : artigoAntigo ? (artigoAntigo.armazem || '') : document.getElementById('armazem').value.trim(),
                 origem: document.getElementById('origem').value,
                 qtdKanbans: parseInt(document.getElementById('qtdKanbans').value) || 1,
                 tipoErro: tipoErro, // Agora garantidamente preenchido
-                ultimoEstadoRFID: exigeUltimoEstadoRFID ? ultimoEstadoRFID : '',
+                // Tipo de erro que já não está nas referências: não se sabe se é
+                // KB Perdido, por isso mantém-se o estado que o registo tinha
+                ultimoEstadoRFID: exigeUltimoEstadoRFID ? ultimoEstadoRFID
+                    : original && String(original.tipoErro ?? '') === tipoErro && !encontrarErro(tipoErro) ? (original.ultimoEstadoRFID || '') : '',
                 obs: document.getElementById('obs').value.trim()
             };
 
@@ -6089,7 +6360,7 @@
                     } else {
                         // Gravação falhou: reverter em memória e manter o formulário
                         // em edição para o operador não perder nem reescrever os dados
-                        registos[index] = registoOriginal;
+                        registos = registos.map(r => r.uuid === registoOriginal.uuid ? registoOriginal : r);
                     }
                 } else {
                     mostrarAlerta('❌ Erro: Registo não encontrado', 'warning');
@@ -6130,14 +6401,14 @@
             } else {
                 // Gravação falhou: reverter em memória e manter o formulário
                 // preenchido para o operador não ter de reescrever tudo
-                registos.pop();
+                registos = registos.filter(r => r !== registo);
             }
             await atualizarInterface();
         });
 
         function limparFormulario() {
             document.getElementById('kanbanForm').reset();
-            document.getElementById('data').valueAsDate = new Date();
+            document.getElementById('data').value = formatarDataParaInput(new Date()); // local; valueAsDate usa UTC (v4.38.1)
             
             // Limpar campos preenchidos automaticamente
             document.getElementById('servico').value = '';
@@ -6162,8 +6433,9 @@
         // Devolve true/false: os chamadores devem só anunciar sucesso e limpar
         // o formulário/estado de edição quando a gravação for confirmada,
         // caso contrário o alerta de sucesso apagava o aviso de quota (v4.11.3)
-        async function salvarDados() {
-            const resultado = await storageSetJSON(STORAGE_KEY, registos);
+        // Junta o que outra aba tenha gravado; `substituir` grava só esta lista.
+        async function salvarDados({ substituir = false } = {}) {
+            const resultado = await gravarRegistos(substituir);
             if (!resultado.ok) {
                 if (resultado.quotaExcedida) {
                     mostrarAlerta('❌ Espaço de armazenamento esgotado — o último registo NÃO foi gravado.\n\nExporte um backup em 💾 Gestão dos Dados e depois limpe os registos mais antigos antes de continuar.', 'warning');
@@ -7033,6 +7305,28 @@
             backupPastaPronto = backupPasta.iniciar().catch(err => console.warn('Backup na pasta:', err));
         }
 
+        /**
+         * Data de uma célula do Excel → 'AAAA-MM-DD', ou '' se não for uma data.
+         * Aceita o número de série do Excel, AAAA-MM-DD (com ou sem hora) e DD/MM/AAAA.
+         * @param {*} valor
+         * @param {boolean} [base1904] - o ficheiro conta os dias desde 1904 (Excel antigo de Mac)
+         */
+        function lerDataExcel(valor, base1904 = false) {
+            if (typeof valor === 'number') {
+                const dias = Math.floor(valor) + (base1904 ? 1462 : 0);
+                if (!(dias >= 1 && dias <= 2958465)) return '';
+                return new Date(Date.UTC(1899, 11, 30) + dias * 86400000).toISOString().slice(0, 10);
+            }
+            const texto = String(valor ?? '').trim();
+            const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(texto);
+            const pt = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?: .*)?$/.exec(texto);
+            if (!iso && !pt) return '';
+            const [ano, mes, dia] = (iso ? [iso[1], iso[2], iso[3]] : [pt[3], pt[2], pt[1]]).map(Number);
+            const d = new Date(Date.UTC(ano, mes - 1, dia));
+            if (d.getUTCFullYear() !== ano || d.getUTCMonth() !== mes - 1 || d.getUTCDate() !== dia) return ''; // ex.: 31/02
+            return d.toISOString().slice(0, 10);
+        }
+
         // Descarta entradas que não são sequer um registo plausível (fragmento
         // de escrita interrompida por quota, JSON parcialmente corrompido, etc.)
         // e normaliza a quantidade de kanbans. Todos os caminhos de entrada
@@ -7041,8 +7335,15 @@
         // Segurança (v4.36.1): qtdKanbans tem de ser um inteiro ≥ 1, como no
         // import de Excel (lerQtdKanbans). Um backup com texto/HTML neste campo
         // entrava sem escape no Histórico e nos totais (as somas juntavam texto).
+        // Números nos campos de texto (Excel editado à mão) passam a texto e as
+        // datas do Excel a AAAA-MM-DD: a pesquisa do Histórico rebentava e os
+        // filtros por data não os encontravam (v4.38.1)
         function filtrarRegistosUtilizaveis(lista) {
+            const camposTexto = ['uuid', 'utilizadorUUID', 'utilizadorNome', 'utilizadorEmail', 'servicoId', 'servico', 'local',
+                'artigo', 'artigoDescricao', 'idTag', 'armazem', 'origem', 'tipoErro', 'ultimoEstadoRFID', 'obs'];
             return lista.filter(r => r && typeof r === 'object' && (r.uuid || r.data)).map(r => {
+                camposTexto.forEach(c => { if (typeof r[c] === 'number') r[c] = String(r[c]); });
+                if (typeof r.data === 'number') r.data = lerDataExcel(r.data);
                 if (typeof r.qtdKanbans !== 'number' || !Number.isInteger(r.qtdKanbans) || r.qtdKanbans < 1) {
                     r.qtdKanbans = lerQtdKanbans(r.qtdKanbans) ?? 1;
                 }
@@ -7051,8 +7352,9 @@
         }
 
         async function carregarDados() {
+            let dados = null;
             try {
-                const dados = await storageGet(STORAGE_KEY);
+                dados = await storageGet(STORAGE_KEY);
                 if (dados) {
                     const registosCarregados = JSON.parse(dados);
 
@@ -7084,6 +7386,8 @@
                         return r;
                     });
 
+                    lembrarRegistosGravados(dados, registos);
+
                     // Salvar se houve migração
                     if (modificado) {
                         await salvarDados();
@@ -7098,11 +7402,17 @@
                 }
             } catch (e) {
                 console.error('❌ Erro ao carregar dados do localStorage:', e);
+                // Partir do zero: se os dados gravados afinal se leem, a próxima
+                // gravação junta-se a eles em vez de os dar como eliminados
+                lembrarRegistosGravados(null, []);
+                const danificado = lerListaRegistos(dados) === null;
+                if (danificado) await guardarDadosDanificados(dados);
                 if (!(await tentarRestaurarDeBackupAutomatico(e))) {
                     // Sem backup para oferecer (ou utilizador recusou): não deixar
                     // a app arrancar com `registos` num estado inválido/por definir
                     registos = [];
-                    mostrarAlerta('❌ Erro ao carregar dados: ' + e.message, 'warning');
+                    mostrarAlerta('❌ Erro ao carregar dados: ' + e.message + (danificado
+                        ? '\n\nFicou guardada uma cópia do original: 💾 Gestão dos Dados › Backup & Recuperação. Importe o último backup.' : ''), 'warning', 15000);
                     await atualizarInterface();
                 }
             }
@@ -8933,6 +9243,23 @@
         // Variável global para controlar modo de edição
         let registoEmEdicao = null;
 
+        /**
+         * Ao editar um registo antigo, acrescenta ao <select> o valor que ele
+         * tem e que já não está nas referências (v4.38.1). Sai em cancelarEdicao().
+         */
+        function garantirOpcaoInativa(selectId, valor, nome, email = '') {
+            const select = document.getElementById(selectId);
+            select.querySelectorAll('option[data-inativo]').forEach(o => o.remove());
+            if (!valor || [...select.options].some(o => o.value === String(valor))) return;
+            const option = document.createElement('option');
+            option.value = valor;
+            option.textContent = `${nome || valor} (inativo)`;
+            option.dataset.inativo = '1';
+            option.dataset.nome = nome || '';
+            option.dataset.email = email || '';
+            select.appendChild(option);
+        }
+
         function editarRegisto(uuid) {
             const registo = registos.find(r => r.uuid === uuid);
             if (!registo) {
@@ -8953,6 +9280,9 @@
                 // Preencher formulário com dados do registo (após mudar de tab)
                 setTimeout(() => {
                     document.getElementById('data').value = registo.data;
+                    garantirOpcaoInativa('utilizadorUUID', registo.utilizadorUUID, registo.utilizadorNome, registo.utilizadorEmail);
+                    garantirOpcaoInativa('origem', registo.origem, registo.origem);
+                    garantirOpcaoInativa('tipoErro', registo.tipoErro, registo.tipoErro);
                     document.getElementById('utilizadorUUID').value = registo.utilizadorUUID;
                     document.getElementById('servicoId').value = registo.servicoId;
                     document.getElementById('servico').value = registo.servico;
@@ -8994,6 +9324,7 @@
          */
         function cancelarEdicao(silencioso = false) {
             registoEmEdicao = null;
+            document.querySelectorAll('#kanbanForm option[data-inativo]').forEach(o => o.remove());
             limparFormulario();
             const btnSubmit = document.querySelector('#kanbanForm button[type="submit"]');
             btnSubmit.innerHTML = '➕ Adicionar Registo';
@@ -10175,7 +10506,7 @@
                 }
                 
                 // Salvar PDF
-                const timestamp = new Date().toISOString().split('T')[0].replace(/-/g, '');
+                const timestamp = formatarDataParaInput(new Date()).replace(/-/g, '');
                 const tipoCapital = tipo.charAt(0).toUpperCase() + tipo.slice(1);
                 const filename = `Resumo_Executivo_${tipoCapital}_${timestamp}.pdf`;
                 
