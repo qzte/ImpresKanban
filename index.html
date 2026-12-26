@@ -30,7 +30,7 @@
            cabeçalho, só o próprio HTML. Testado em e2e/csp.e2e.js. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
-        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-ktEZ5GH01CX1LSL2/paj5aKkuwWPdA4WNZbWaKIPrug=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-0VACLN5t/Y8KI3K7JD0fvwrrvhAnzON69pTRahNXk9M=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
         style-src 'self' 'sha256-SJNxxnASVKHksmByHTa15Sm5VxPdLa9LVU4YexxaJjI=' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
@@ -3513,7 +3513,13 @@
                 canalRegistos?.postMessage('gravado');
                 return { ok: true, quotaExcedida: false, erro: null };
             };
-            const resultado = _filaRegistos.then(executar);
+            const resultado = _filaRegistos.then(executar).then(r => {
+                // Quem chama vai repor a lista de antes, onde pode faltar o que
+                // chegou de outra aba: sem versão de partida, a próxima gravação
+                // junta tudo em vez de o dar como eliminado
+                if (!r.ok) lembrarRegistosGravados(null, []);
+                return r;
+            });
             _filaRegistos = resultado.catch(() => {});
             return resultado;
         }
