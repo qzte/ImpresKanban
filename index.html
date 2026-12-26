@@ -30,8 +30,8 @@
            cabeçalho, só o próprio HTML. Testado em e2e/csp.e2e.js. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
-        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-0VACLN5t/Y8KI3K7JD0fvwrrvhAnzON69pTRahNXk9M=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
-        style-src 'self' 'sha256-SJNxxnASVKHksmByHTa15Sm5VxPdLa9LVU4YexxaJjI=' https://fonts.googleapis.com;
+        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-r6dSeM/KimJk8zIc6adkN/pq40XlOm3F0ybMLFTwjQQ=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'self' 'sha256-d8GVM+ZCwlYVuLK3igekfmnrGkmq5chSy+WIWBvVW/k=' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
         connect-src 'self';
@@ -111,7 +111,7 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v4.38.1 - MEDICAL BRUTALIST DESIGN
+           KANBAN KPI ANALYZER v4.38.2 - MEDICAL BRUTALIST DESIGN
            Healthcare Professional Interface
 
            Histórico de versões: versao.md (o changelog que estava aqui
@@ -1247,6 +1247,22 @@
         /* === AVISO DE NOVA VERSÃO (PWA) === */
         /* Mostrado quando um Service Worker novo assume o controlo da página:
            o HTML em memória é o antigo, o SW já serve o novo (ver v4.16.0). */
+        /* Avisos fora de Gestão dos Dados (v4.38.2) */
+        .alert.aviso-flutuante {
+            position: fixed;
+            top: var(--space-md);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3900;
+            width: max-content;
+            max-width: min(640px, calc(100vw - 2 * var(--space-md)));
+            max-height: 60vh;
+            overflow-y: auto;
+            margin: 0;
+            box-shadow: var(--shadow-xl);
+            cursor: pointer;
+        }
+
         .sw-update-banner {
             position: fixed;
             left: 50%;
@@ -1515,6 +1531,8 @@
     <!-- Aviso de nova versão (v4.16.0): sem isto, uma página já aberta ficava
          com o HTML antigo servido por um SW novo — estado híbrido invisível
          para o operador. Preenchido/mostrado pelo bloco de registo do SW. -->
+    <!-- Avisos fora de Gestão dos Dados (v4.38.2). Clicar fecha -->
+    <div id="avisoFlutuante" class="hidden" role="status" aria-live="polite" data-acao="fecharAvisoFlutuante"></div>
     <div id="swUpdateBanner" class="sw-update-banner hidden" role="status" aria-live="polite">
         <span class="sw-update-banner-text">🔄 Nova versão disponível — recarregar para atualizar</span>
         <button type="button" class="sw-update-banner-btn" id="swUpdateReloadBtn">Recarregar</button>
@@ -4607,6 +4625,7 @@
         // MOSTRAR ALERTAS
         // ==========================================
         let _alertaTimer = null;
+        window.fecharAvisoFlutuante = () => document.getElementById('avisoFlutuante').classList.add('hidden');
         /**
          * @param {string} mensagem - texto; aceita \n, <br>, <strong> e <em>
          * @param {string} tipo - 'success' | 'warning' | 'error' | 'info'
@@ -4629,10 +4648,19 @@
             const jaTemIcone = /^\s*\p{Extended_Pictographic}/u.test(String(mensagem));
             alertDiv.innerHTML = `${jaTemIcone ? '' : `<span>${icons[tipo] || 'ℹ️'}</span>`}<span>${mensagemSegura}</span>`;
             alertDiv.classList.remove('hidden');
+            // O lugar do aviso é em Gestão dos Dados: noutro separador não se via,
+            // nem «Batch não gravado». Aí mostra-se por cima da página (v4.38.2)
+            const flutuante = document.getElementById('avisoFlutuante');
+            flutuante.className = `${alertDiv.className} aviso-flutuante`;
+            flutuante.classList.toggle('hidden', alertDiv.offsetParent !== null);
+            flutuante.innerHTML = alertDiv.innerHTML;
             // Um alerta novo cancela o temporizador do anterior — senão era
             // escondido antes do tempo pelo temporizador do alerta que substituiu
             clearTimeout(_alertaTimer);
-            _alertaTimer = setTimeout(() => { alertDiv.classList.add('hidden'); }, duracaoMs);
+            _alertaTimer = setTimeout(() => {
+                alertDiv.classList.add('hidden');
+                flutuante.classList.add('hidden');
+            }, duracaoMs);
         }
 
         // ==========================================

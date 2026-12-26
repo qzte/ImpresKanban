@@ -186,6 +186,25 @@ describe('Batch — Múltiplos Serviços', () => {
 });
 
 describe('Alertas', () => {
+    test('o aviso vê-se em Registos, fecha com um clique e não se repete em Gestão dos Dados', async () => {
+        const { context, page, erros } = await abrirApp(browser, url, { storage: REFS });
+        try {
+            await abrirBatchArtigos(page);
+            await adicionarArtigo(page, '55555', '1');
+            await page.evaluate(() => processarBatch());
+            await page.waitForSelector('#avisoFlutuante', { state: 'visible', timeout: 5000 });
+            assert.match(await page.textContent('#avisoFlutuante'), /Artigo 1: Código "55555" não existe/);
+            await page.click('#avisoFlutuante');
+            assert.ok(await page.isHidden('#avisoFlutuante'));
+            await page.evaluate(() => { mudarTabPrincipal('gestao'); mostrarAlerta('três', 'info'); });
+            assert.ok(await page.isVisible('#importAlert'));
+            assert.ok(await page.isHidden('#avisoFlutuante'));
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+
     test('<strong> é formatação e não texto; o resto continua escapado', async () => {
         const { context, page } = await abrirApp(browser, url);
         try {

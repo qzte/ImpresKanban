@@ -4,6 +4,15 @@
 
 ---
 
+## v4.38.2 — 26 Dez 2026
+
+### 🐛 Correções
+
+- **Os avisos veem-se em qualquer separador.** «Registo gravado», «Batch não gravado» e os outros só apareciam em Gestão dos Dados: em Registos, quem gravava não via mensagem nenhuma. Agora aparecem por cima da página; clicar fecha.
+- **Testes:** `e2e/batch.e2e.js`.
+
+---
+
 ## v4.38.1 — 26 Dez 2026
 
 ### 🐛 Correções

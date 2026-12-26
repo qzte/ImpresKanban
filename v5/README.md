@@ -4,7 +4,7 @@
 
 **Versão atual:** 5.5.0 — `v5/index.html`
 
-> ⚠️ **Em validação.** Tem tudo o que a app publicada (raiz do repositório) tem até à 4.38.1. Os dados são guardados à parte dos dela: para os trazer, faça lá um backup e use aqui **Recuperar Backup**.
+> ⚠️ **Em validação.** Tem tudo o que a app publicada (raiz do repositório) tem até à 4.38.2. Os dados são guardados à parte dos dela: para os trazer, faça lá um backup e use aqui **Recuperar Backup**.
 
 ---
 
