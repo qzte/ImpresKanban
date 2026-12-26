@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Valida a sintaxe do JavaScript inline de index.html com `node --check`
+// Valida a sintaxe do JavaScript inline de index.html e v5/index.html com `node --check`
 // (o próprio parser do V8/Node, não uma reimplementação) — sem isto, um
 // erro de sintaxe introduzido no <script> só era descoberto ao abrir a app
 // no browser. Não executa o código (document/window/localStorage não
@@ -9,14 +9,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { lerIndexHtml, extrairScriptsInline } = require('./lib/extract-scripts.js');
+const { extrairScriptsInline } = require('./lib/extract-scripts.js');
 
-function main() {
-    const html = lerIndexHtml();
+function verificar(pagina) {
+    const html = fs.readFileSync(path.join(__dirname, '..', pagina), 'utf8');
     const scripts = extrairScriptsInline(html);
 
     if (scripts.length === 0) {
-        console.error('❌ Nenhum <script> inline encontrado em index.html — extração falhou?');
+        console.error('❌ Nenhum <script> inline encontrado em ' + pagina + ' — extração falhou?');
         process.exit(1);
     }
 
@@ -37,7 +37,7 @@ function main() {
     });
 
     if (falhou) process.exit(1);
-    console.log(`✅ Todos os ${scripts.length} blocos <script> inline de index.html têm sintaxe válida`);
+    console.log(`✅ Todos os ${scripts.length} blocos <script> inline de ${pagina} têm sintaxe válida`);
 }
 
-main();
+['index.html', 'v5/index.html'].forEach(verificar);

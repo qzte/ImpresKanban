@@ -337,3 +337,202 @@ describe('v5: importar um backup', () => {
         }
     });
 });
+
+describe('v5: Content-Security-Policy (v5.4.0)', () => {
+    test('código injetado na página não corre, nem consegue falar com o exterior', async () => {
+        const { context, page, erros } = await abrirApp(browser, url);
+        try {
+            const csp = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
+            const scriptSrc = /script-src([^;]*)/.exec(csp)[1];
+            assert.doesNotMatch(scriptSrc, /unsafe|https?:/);
+            assert.deepEqual(erros, [], 'a app arranca sem violações');
+
+            const r = await page.evaluate(async () => {
+                document.body.insertAdjacentHTML('beforeend', '<img src="x" onerror="window.__xss=1"><button id="inj" onclick="window.__xss=1">x</button>');
+                document.getElementById('inj').click();
+                const s = document.createElement('script');
+                s.textContent = 'window.__xss=1';
+                document.head.appendChild(s);
+                const pedido = await fetch('https://exemplo.invalid/').then(() => 'passou', () => 'recusado');
+                await new Promise(f => setTimeout(f, 200));
+                return { xss: window.__xss, pedido };
+            });
+            assert.deepEqual(r, { xss: undefined, pedido: 'recusado' });
+            assert.ok(erros.some(e => /connect-src/.test(e)), 'o pedido foi travado pelo CSP e não pela rede');
+
+            // Um data-acao injetado também não chama funções do browser
+            await page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
+                '<button id="nativa" data-acao="open" data-arg="https://exemplo.invalid/">x</button>'));
+            const abriu = context.waitForEvent('page', { timeout: 800 }).then(() => true, () => false);
+            await page.evaluate(() => document.getElementById('nativa').click());
+            assert.equal(await abriu, false);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('nenhum handler inline no código, e cada ação aponta para uma função', async () => {
+        const html = require('fs').readFileSync(path.join(__dirname, '..', 'v5', 'index.html'), 'utf8')
+            .replace(/^<script type="text\/plain" id="biblioteca-[\s\S]*?<\/script>$/gm, '')
+            .replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*(\/\/|\*).*$/gm, '');
+        assert.deepEqual(html.match(/\son[a-z]+="[^"]/g) || [], []);
+        const nomes = [...new Set([...html.matchAll(/data-(?:acao|ao-mudar)="([A-Za-z_$][\w$]*)"/g)].map(m => m[1]))];
+        assert.ok(nomes.length > 35, `poucas ações (${nomes.length})`);
+        const { context, page, erros } = await abrirApp(browser, url);
+        try {
+            assert.deepEqual(await page.evaluate(ns => ns.filter(n => typeof window[n] !== 'function'), nomes), []);
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('todos os botões continuam a chamar a função certa com os mesmos argumentos', async () => {
+        const { context, page, erros } = await abrirApp(browser, url, { storage: semente([criarRegisto(1, { ...HOJE, tipoErro: '5' })]) });
+        try {
+            await page.evaluate(() => {
+                mudarTabPrincipal('dashboards');
+                for (const d of ['gestao', 'qualidade', 'perdas', 'operacional']) mudarDashboard(d);
+                mudarTabPrincipal('operacoes'); mudarOpTab('historico');
+                adicionarLinhaArtigo(); adicionarLinhaServico();
+            });
+            const falhas = await page.evaluate(() => {
+                const falhas = [];
+                let chamadas;
+                const els = [...document.querySelectorAll('[data-acao]')];
+                for (const n of new Set(els.map(e => e.dataset.acao))) window[n] = (...a) => { chamadas.push([n, a]); };
+                for (const el of els) {
+                    chamadas = [];
+                    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                    const args = el.dataset.args ? JSON.parse(el.dataset.args) : el.dataset.arg !== undefined ? [el.dataset.arg] : [];
+                    const bem = chamadas.length === 1 && chamadas[0][0] === el.dataset.acao
+                        && (el.hasAttribute('data-com-evento') ? chamadas[0][1][0] instanceof Event : JSON.stringify(chamadas[0][1]) === JSON.stringify(args));
+                    if (!bem) falhas.push(el.outerHTML.slice(0, 120));
+                }
+                return { falhas, n: els.length };
+            });
+            assert.deepEqual(falhas.falhas, []);
+            assert.ok(falhas.n > 90, `só ${falhas.n} elementos`);
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('gráficos com o teclado, cartão de referências e escolha de ficheiro', async () => {
+        const { context, page, erros } = await abrirApp(browser, url, { storage: semente([criarRegisto(1, { ...HOJE, tipoErro: '5' })]) });
+        const titulo = () => page.textContent('#modalDetalheTitle');
+        try {
+            await page.click('#mainTabDashboards');
+            for (const [sel, t] of [['#opAtividadeHora', /^(Atividade|Kanbans) às \d+h$/], ['#opAtividadeDiaSemana', /^Registos — Quarta/], ['#opAtividadeDia', /^Registos — 23\/09\/2026$/]]) {
+                const barra = sel === '#opAtividadeHora' ? page.locator(`${sel} [title^="10h: 1"]`).first()
+                    : sel === '#opAtividadeDiaSemana' ? page.locator(`${sel} [title^="Quarta"]`).first() : page.locator(`${sel} .grafico-clickable`).first();
+                await barra.focus();
+                await page.keyboard.press('Enter');
+                assert.match(await titulo(), t);
+                assert.equal(await page.locator('#modalDetalheTabela tr').count(), 1, sel);
+                await page.keyboard.press('Escape');
+            }
+            await page.click('#dashTabQualidade');
+            await page.locator('.erro-cartao').first().click();
+            assert.equal(await titulo(), 'Erro — Kanban danificado');
+            await page.click('#modalDetalheGrafico .modal-detalhe-content h2');
+            assert.equal(await page.locator('#modalDetalheGrafico').evaluate(e => e.classList.contains('hidden')), false, 'clicar dentro não fecha');
+            await page.mouse.click(5, 5);
+            assert.equal(await page.locator('#modalDetalheGrafico').evaluate(e => e.classList.contains('hidden')), true, 'clicar fora fecha');
+
+            await page.click('#mainTabGestao');
+            const [seletor] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-acao="clicarElemento"][data-arg="fileBackup"]').click()]);
+            assert.ok(seletor);
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+});
+
+describe('v5: indicador de backup (v5.4.0)', () => {
+    const estado = page => page.evaluate(() => {
+        const t = document.getElementById('mainTabGestao');
+        return { cor: ['success', 'warning', 'danger'].find(c => t.classList.contains('tab-status-' + c)), texto: document.getElementById('backupTimestamp').textContent };
+    });
+
+    test('só fica verde com um backup em ficheiro, e durante 7 dias', async () => {
+        const { context, page, erros } = await abrirApp(browser, url, {
+            storage: semente([criarRegisto(1, HOJE)], { kanban_v5_backup_timestamp: '2026-09-23T08:59:00.000Z' }),
+        });
+        try {
+            assert.deepEqual(await estado(page), { cor: 'warning', texto: 'Nunca' }, 'a cópia automática antiga não conta');
+            await page.evaluate(() => {
+                Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            await page.waitForTimeout(200);
+            assert.equal((await estado(page)).cor, 'warning', 'mudar de separador não é um backup');
+
+            await page.click('#mainTabGestao');
+            const [d] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => fazerBackup())]);
+            assert.match(d.suggestedFilename(), /\.json$/);
+            await page.waitForFunction(() => document.getElementById('mainTabGestao').classList.contains('tab-status-success'));
+            assert.match((await estado(page)).texto, /23\/09\/2026/);
+
+            for (const [dia, cor] of [['2026-09-29T10:00:00+01:00', 'success'], ['2026-10-01T10:00:00+01:00', 'warning']]) {
+                await page.clock.setFixedTime(new Date(dia));
+                await page.reload();
+                await page.waitForFunction(() => window.__appPronta === true);
+                assert.equal((await estado(page)).cor, cor, dia);
+            }
+            assert.deepEqual(erros, []);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('cancelar a escolha do ficheiro não conta como backup', async () => {
+        const { context, page } = await abrirApp(browser, url, { storage: semente([criarRegisto(1, HOJE)]) });
+        try {
+            await page.evaluate(async () => {
+                window.showSaveFilePicker = () => Promise.reject(new DOMException('x', 'AbortError'));
+                await fazerBackup();
+            });
+            assert.deepEqual(await estado(page), { cor: 'warning', texto: 'Nunca' });
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('o backup semanal conta, também o feito antes desta versão', async () => {
+        const { context, page } = await abrirApp(browser, url, {
+            storage: semente([criarRegisto(1, HOJE)], { kanban_v5_backup_semanal_timestamp: '2026-09-18T10:00:00.000Z' }),
+        });
+        try {
+            assert.equal((await estado(page)).cor, 'success');
+            assert.match((await estado(page)).texto, /18\/09\/2026/);
+            const [d] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => executarBackupSemanal())]);
+            assert.ok(d);
+            await page.waitForFunction(() => /23\/09\/2026/.test(document.getElementById('backupTimestamp').textContent));
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('uma segunda janela aberta há mais tempo não apaga os registos gravados na primeira', async () => {
+        const { context, page } = await abrirApp(browser, url, { storage: semente([criarRegisto(1, HOJE)]) });
+        try {
+            const antiga = await context.newPage();
+            await antiga.goto(url);
+            await antiga.waitForFunction(() => window.__appPronta === true);
+            await page.evaluate(r => { registos.push(r); return salvarDados(); }, criarRegisto(2, HOJE));
+            await antiga.evaluate(() => {
+                Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            await antiga.waitForTimeout(300);
+            await antiga.close({ runBeforeUnload: true });
+            await page.waitForTimeout(300);
+            assert.equal((await lerIDB(page, 'kanban_v5_registos')).length, 2);
+        } finally {
+            await context.close();
+        }
+    });
+});

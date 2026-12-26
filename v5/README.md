@@ -2,7 +2,7 @@
 
 > Ferramenta web **100% offline** para controlo e análise de Kanban e gestão de KPI para equipas de manutenção de supermercados.
 
-**Versão atual:** 5.3.0 — `v5/index.html`
+**Versão atual:** 5.4.0 — `v5/index.html`
 
 > ⚠️ **Em validação.** Parte da linha 4.12 e ainda não inclui o que a app publicada (raiz do repositório) ganhou da 4.13 à 4.36.2. Os dados são guardados à parte dos da app publicada.
 
@@ -133,6 +133,10 @@ Em **Gestão dos Dados → Painel e-ink** escolha uma pasta partilhada (Chrome o
 | Mozilla Firefox | 88+ |
 | Safari | 14+ |
 
+### Ao mudar o código
+
+Depois de alterar um `<script>` de `v5/index.html`, correr `node scripts/csp-hashes.js --atualizar` na raiz do repositório; sem isso o browser recusa o script e a app não arranca (o CI verifica). Nos botões usar `data-acao="nomeDaFunção"` em vez de `onclick`; ver `executarAcao`.
+
 ### Recursos Utilizados
 - **SheetJS (xlsx.js):** Processamento de ficheiros Excel (embutido, como o jsPDF: ver `bibliotecas/`)
 - **jsPDF + AutoTable:** Geração de relatórios PDF
@@ -147,6 +151,7 @@ Consulte o ficheiro [`versao.md`](./versao.md) para o histórico completo.
 
 | Versão | Data | Destaque |
 |---|---|---|
+| **5.4.0** | 25 Dez 2026 | 🔒 Só corre o código da app (CSP); indicador de backup verde só com um ficheiro |
 | **5.3.0** | 25 Dez 2026 | 🔒 Backups manipulados não correm código; bibliotecas atuais e offline; dados em IndexedDB; importar backup junta |
 | **5.2.1** | 25 Dez 2026 | 📟 Painel e-ink no mesmo ficheiro da app publicada |
 | **5.2.0** | 25 Dez 2026 | 📟 Gravação para o painel e-ink |
