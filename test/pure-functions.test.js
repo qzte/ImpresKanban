@@ -569,3 +569,31 @@ describe('backup na pasta partilhada', () => {
         assert.equal(f.deveCopiar(actual, 'A', 0, 3600000), true);
     });
 });
+
+describe('fundirRegistos (v4.38.0)', () => {
+    const { fundirRegistos } = carregarFuncoesPuras(['modificadoDepois', 'fundirRegistos']);
+    const r = (uuid, dia = 1, extra = {}) => ({ uuid, dataModificacao: `2026-09-0${dia}T10:00:00.000Z`, ...extra });
+    const base = new Map([r('a'), r('b')].map(x => [x.uuid, x.dataModificacao]));
+    const ids = lista => Array.from(lista, x => x.uuid).sort();
+
+    test('fica o que cada lado acrescentou', () => {
+        assert.deepEqual(ids(fundirRegistos(base, [r('a'), r('b'), r('meu')], [r('a'), r('b'), r('dele')])), ['a', 'b', 'dele', 'meu']);
+    });
+    test('o que um dos lados eliminou não volta', () => {
+        assert.deepEqual(ids(fundirRegistos(base, [r('a')], [r('a'), r('b')])), ['a']);
+        assert.deepEqual(ids(fundirRegistos(base, [r('a'), r('b')], [r('a')])), ['a']);
+    });
+    test('uma edição de um só lado fica, seja qual for', () => {
+        const editado = r('a', 5, { obs: 'x' });
+        assert.equal(fundirRegistos(base, [editado, r('b')], [r('a'), r('b')])[0].obs, 'x');
+        assert.equal(fundirRegistos(base, [r('a'), r('b')], [editado, r('b')])[0].obs, 'x');
+    });
+    test('editado nos dois lados: fica a edição mais recente', () => {
+        const cedo = r('a', 3, { obs: 'cedo' }), tarde = r('a', 4, { obs: 'tarde' });
+        assert.equal(fundirRegistos(base, [cedo], [tarde])[0].obs, 'tarde');
+        assert.equal(fundirRegistos(base, [tarde], [cedo])[0].obs, 'tarde');
+    });
+    test('editado aqui e eliminado lá: a edição não se perde', () => {
+        assert.deepEqual(ids(fundirRegistos(base, [r('a', 5), r('b')], [r('b')])), ['a', 'b']);
+    });
+});

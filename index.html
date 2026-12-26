@@ -30,8 +30,8 @@
            cabeçalho, só o próprio HTML. Testado em e2e/csp.e2e.js. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
-        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-LnMYwxKauFNJu4sNyJID6xU7M0cZwnhad0F30ie/7cs=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
-        style-src 'self' 'sha256-nEUuxKIzV/cyo4HcHm+VUi8HcPncM6SLDrGFUyoF6D4=' https://fonts.googleapis.com;
+        script-src 'self' 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-97qrPTJiRTB3C4VHLimF6gbHlERsRMIppKoj8evdeTg=' 'sha256-LiuYwWs5WHXPEwVjcnPnb8/Jo2L0QVc+TJr5rvrYVoU=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'self' 'sha256-cyhk4tI5NGDEVambvif0mIV/oXXpaNY+Hj5SAfCb6hE=' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
         connect-src 'self';
@@ -111,7 +111,7 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v4.37.0 - MEDICAL BRUTALIST DESIGN
+           KANBAN KPI ANALYZER v4.38.0 - MEDICAL BRUTALIST DESIGN
            Healthcare Professional Interface
 
            Histórico de versões: versao.md (o changelog que estava aqui
@@ -2743,6 +2743,10 @@
                     <h3 data-estilo="margin: 0 0 var(--space-md) 0; display: flex; align-items: center; gap: 0.5rem; color: var(--text-primary);">
                         <span>💾</span> Backup & Recuperação
                     </h3>
+                    <div class="alert alert-warning hidden" id="dadosDanificados" data-estilo="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+                        <span>Houve registos gravados que não se conseguiram ler. Ficou guardada uma cópia do original, para se poder recuperar.</span>
+                        <button class="btn btn-secondary" type="button" data-acao="descarregarDadosDanificados">Descarregar a cópia</button>
+                    </div>
                     <div data-estilo="font-size: 0.85rem; color: var(--text-muted); margin-bottom: var(--space-md);" id="backupInfo">
                         Último backup: <span id="backupTimestamp">Nunca</span>
                     </div>
@@ -3110,6 +3114,9 @@
             ];
         }
         const STORAGE_KEY = 'kanban_registos';
+        // Cópias do texto original dos registos quando não se conseguiu ler:
+        // [{ quando, texto }] (v4.38.0) — ver gravarRegistos()
+        const STORAGE_DANIFICADOS = 'kanban_registos_danificados';
         const STORAGE_REF_ARTIGO = 'kanban_ref_artigo';
         const STORAGE_REF_SERVICOS = 'kanban_ref_servicos';
         const STORAGE_REF_UTILIZADORES = 'kanban_ref_utilizadores';
@@ -3134,6 +3141,7 @@
         // dados da aplicação, sem tocar no resto da origem (v4.11.2)
         const CHAVES_STORAGE_APP = [
             STORAGE_KEY,
+            STORAGE_DANIFICADOS,
             STORAGE_KEY + '_version',
             STORAGE_REF_ARTIGO,
             STORAGE_REF_SERVICOS,
@@ -3206,16 +3214,47 @@
             return _idbPromise;
         }
 
-        function idbObjectStore(modo) {
-            return abrirIndexedDB().then(db => db.transaction(IDB_OBJECT_STORE, modo).objectStore(IDB_OBJECT_STORE));
-        }
-
-        function idbRequestParaPromise(req) {
+        /**
+         * Corre `acao(store)` numa transação e só resolve quando ela fica
+         * mesmo gravada (oncomplete) — o sucesso do pedido não chega: a
+         * transação ainda pode ser anulada (ex.: disco cheio) e a app dizia
+         * «gravado» sem ter gravado (v4.38.0).
+         * O erro traz `semIndexedDB` se a base de dados nem abriu: só nesse
+         * caso faz sentido usar o localStorage.
+         * @returns {Promise<*>} o result do IDBRequest devolvido por `acao`
+         */
+        async function idbTransacao(modo, acao) {
+            let t;
+            for (let tentativa = 1; !t; tentativa++) {
+                let db;
+                try {
+                    db = await abrirIndexedDB();
+                } catch (e) {
+                    throw Object.assign(new Error('IndexedDB indisponível'), { semIndexedDB: true, cause: e });
+                }
+                try {
+                    t = db.transaction(IDB_OBJECT_STORE, modo);
+                } catch (e) {
+                    // Ligação fechada pelo browser: reabrir uma vez
+                    _idbPromise = null;
+                    if (tentativa > 1) throw e;
+                }
+            }
             return new Promise((resolve, reject) => {
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
+                let pedido;
+                t.oncomplete = () => resolve(pedido?.result);
+                t.onabort = () => reject(t.error || pedido?.error || new Error('gravação interrompida'));
+                try {
+                    pedido = acao(t.objectStore(IDB_OBJECT_STORE));
+                } catch (e) {
+                    try { t.abort(); } catch (e2) { /* já terminou */ }
+                    reject(e);
+                }
             });
         }
+
+        const erroDeQuota = e => !!e && (e.name === 'QuotaExceededError' ||
+            e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
 
         // Implementação de fallback sobre localStorage — idêntica à wrapper
         // única que existiu entre v4.21.0 e v4.22.0, mantida como último
@@ -3233,10 +3272,8 @@
                 localStorage.setItem(chave, valor);
                 return { ok: true, quotaExcedida: false, erro: null };
             } catch (e) {
-                const quotaExcedida = !!e && (e.name === 'QuotaExceededError' ||
-                    e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
                 console.warn(`⚠️ Falha ao gravar "${chave}" no localStorage:`, e);
-                return { ok: false, quotaExcedida, erro: e };
+                return { ok: false, quotaExcedida: erroDeQuota(e), erro: e };
             }
         }
         function _storageRemoveLS(chave) {
@@ -3258,8 +3295,7 @@
          */
         async function storageGet(chave) {
             try {
-                const store = await idbObjectStore('readonly');
-                const valor = await idbRequestParaPromise(store.get(chave));
+                const valor = await idbTransacao('readonly', store => store.get(chave));
                 return valor === undefined ? null : valor;
             } catch (e) {
                 return _storageGetLS(chave);
@@ -3274,19 +3310,16 @@
          */
         async function storageSet(chave, valor) {
             try {
-                const store = await idbObjectStore('readwrite');
-                await idbRequestParaPromise(store.put(valor, chave));
+                await idbTransacao('readwrite', store => store.put(valor, chave));
                 return { ok: true, quotaExcedida: false, erro: null };
             } catch (e) {
+                // localStorage só quando não há IndexedDB: com ele a funcionar,
+                // o que se gravasse ali nunca mais era lido (v4.38.0)
+                if (e.semIndexedDB) return _storageSetLS(chave, valor);
                 // Espaço esgotado é sinalizado à parte para quem chama poder
-                // mostrar uma mensagem acionável (v4.11.2) — não cai para
-                // localStorage, que partilha a mesma quota de origem
-                const quotaExcedida = !!e && (e.name === 'QuotaExceededError' || e.code === 22);
-                if (quotaExcedida) {
-                    console.warn(`⚠️ Quota esgotada ao gravar "${chave}":`, e);
-                    return { ok: false, quotaExcedida: true, erro: e };
-                }
-                return _storageSetLS(chave, valor);
+                // mostrar uma mensagem acionável (v4.11.2)
+                console.warn(`⚠️ Falha ao gravar "${chave}":`, e);
+                return { ok: false, quotaExcedida: erroDeQuota(e), erro: e };
             }
         }
 
@@ -3298,11 +3331,12 @@
          */
         async function storageRemove(chave) {
             try {
-                const store = await idbObjectStore('readwrite');
-                await idbRequestParaPromise(store.delete(chave));
+                await idbTransacao('readwrite', store => store.delete(chave));
                 return true;
             } catch (e) {
-                return _storageRemoveLS(chave);
+                if (e.semIndexedDB) return _storageRemoveLS(chave);
+                console.warn(`⚠️ Falha ao remover "${chave}":`, e);
+                return false;
             }
         }
 
@@ -3347,6 +3381,181 @@
             return storageSet(chave, JSON.stringify(valor));
         }
 
+        // ==========================================
+        // GRAVAR OS REGISTOS SEM APAGAR OS DE OUTRA ABA (v4.38.0)
+        // ==========================================
+        // Cada aba tem a lista toda em memória; gravá-la às cegas apagava o que
+        // outra aba tivesse gravado entretanto. Agora, na mesma transação, lê-se
+        // o que está gravado e, se não for o que esta aba conhece, juntam-se as
+        // duas listas a partir da última versão comum (_baseRegistos).
+        let _textoRegistos = null;       // texto gravado que esta aba conhece
+        let _baseRegistos = new Map();   // uuid → dataModificacao nessa versão
+        let _filaRegistos = Promise.resolve();
+        const canalRegistos = typeof BroadcastChannel === 'function' ? new BroadcastChannel('kanban_registos') : null;
+
+        function mapaDeVersoes(lista) {
+            return new Map(lista.map(r => [r.uuid, r.dataModificacao]));
+        }
+
+        function lembrarRegistosGravados(texto, lista) {
+            _textoRegistos = texto;
+            _baseRegistos = mapaDeVersoes(lista);
+        }
+
+        /** Texto gravado → lista; null se não se consegue ler (dados danificados). */
+        function lerListaRegistos(texto) {
+            if (!texto) return [];
+            try {
+                const lista = JSON.parse(texto);
+                return Array.isArray(lista) ? filtrarRegistosUtilizaveis(lista) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        /** A data de modificação `a` é mais recente do que `b`? Sem data válida em `a`, não. */
+        function modificadoDepois(a, b) {
+            const ta = Date.parse(a), tb = Date.parse(b);
+            return !Number.isNaN(ta) && (Number.isNaN(tb) || ta > tb);
+        }
+
+        /**
+         * Junta duas listas que partiram da mesma versão. Fica o que qualquer
+         * das duas acrescentou, editou ou eliminou; o mesmo registo editado nas
+         * duas fica na versão mais recente. Entre eliminar e editar: ganha
+         * `meus` (o que se acabou de fazer nesta aba).
+         * @param {Map<string,string>} base - uuid → dataModificacao da versão comum
+         */
+        function fundirRegistos(base, meus, deles) {
+            const mudou = r => !base.has(r.uuid) || base.get(r.uuid) !== r.dataModificacao;
+            const porUuid = new Map(meus.map(r => [r.uuid, r]));
+            const uuidsDeles = new Set(deles.map(r => r.uuid));
+            const lista = [];
+            deles.forEach(dele => {
+                const meu = porUuid.get(dele.uuid);
+                if (!meu) {
+                    if (!base.has(dele.uuid)) lista.push(dele); // senão, eliminado aqui
+                } else {
+                    const ficaOMeu = mudou(meu) && !(mudou(dele) && modificadoDepois(dele.dataModificacao, meu.dataModificacao));
+                    lista.push(ficaOMeu ? meu : dele);
+                }
+            });
+            meus.forEach(meu => {
+                if (!uuidsDeles.has(meu.uuid) && mudou(meu)) lista.push(meu); // senão, eliminado lá
+            });
+            return lista;
+        }
+
+        /** Acrescenta `texto` às cópias de dados danificados (sem repetir). Devolve o JSON a gravar. */
+        function juntarDanificado(copiasTexto, texto) {
+            let copias = [];
+            try { copias = JSON.parse(copiasTexto) || []; } catch (e) { /* recomeça */ }
+            if (!Array.isArray(copias)) copias = [];
+            if (!copias.some(c => c.texto === texto)) copias.push({ quando: new Date().toISOString(), texto });
+            return JSON.stringify(copias);
+        }
+
+        /**
+         * Grava `registos`, juntando o que outra aba tenha gravado. Se o que está
+         * gravado não se consegue ler, guarda uma cópia na mesma transação — se a
+         * cópia não couber, também não se substitui o original.
+         * @param {boolean} substituir - true: esta lista substitui tudo (repor um backup)
+         * @returns {Promise<{ok: boolean, quotaExcedida: boolean, erro: (Error|null)}>}
+         */
+        function gravarRegistos(substituir = false) {
+            const executar = async () => {
+                const meus = registos.slice();
+                let final, texto, danificado;
+                const preparar = gravado => {
+                    final = meus;
+                    danificado = false;
+                    if (gravado && gravado !== _textoRegistos) {
+                        const deles = lerListaRegistos(gravado);
+                        danificado = deles === null;
+                        if (deles && !substituir) final = fundirRegistos(_baseRegistos, meus, deles);
+                    } else if (!gravado && _textoRegistos && !substituir) {
+                        final = fundirRegistos(_baseRegistos, meus, []); // outra aba limpou tudo
+                    }
+                    texto = JSON.stringify(final);
+                };
+                try {
+                    await idbTransacao('readwrite', store => {
+                        const pedido = store.get(STORAGE_KEY);
+                        pedido.onsuccess = () => {
+                            const gravado = pedido.result ?? null;
+                            preparar(gravado);
+                            if (danificado) {
+                                const copias = store.get(STORAGE_DANIFICADOS);
+                                copias.onsuccess = () => store.put(juntarDanificado(copias.result, gravado), STORAGE_DANIFICADOS);
+                            }
+                            store.put(texto, STORAGE_KEY);
+                        };
+                        return pedido;
+                    });
+                } catch (e) {
+                    if (!e.semIndexedDB) {
+                        console.warn('⚠️ Falha ao gravar os registos:', e);
+                        return { ok: false, quotaExcedida: erroDeQuota(e), erro: e };
+                    }
+                    const gravado = _storageGetLS(STORAGE_KEY);
+                    preparar(gravado);
+                    if (danificado) {
+                        const copia = _storageSetLS(STORAGE_DANIFICADOS, juntarDanificado(_storageGetLS(STORAGE_DANIFICADOS), gravado));
+                        if (!copia.ok) return copia;
+                    }
+                    const resultado = _storageSetLS(STORAGE_KEY, texto);
+                    if (!resultado.ok) return resultado;
+                }
+                // `registos` pode ter mudado enquanto se gravava
+                if (final !== meus) registos = fundirRegistos(mapaDeVersoes(meus), registos, final);
+                lembrarRegistosGravados(texto, final);
+                if (danificado) await mostrarDadosDanificados();
+                canalRegistos?.postMessage('gravado');
+                return { ok: true, quotaExcedida: false, erro: null };
+            };
+            const resultado = _filaRegistos.then(executar);
+            _filaRegistos = resultado.catch(() => {});
+            return resultado;
+        }
+
+        /** Outra aba gravou: trazer para aqui o que mudou. */
+        function atualizarDeOutraAba() {
+            _filaRegistos = _filaRegistos.then(async () => {
+                const texto = await storageGet(STORAGE_KEY);
+                if (texto === _textoRegistos) return;
+                const deles = lerListaRegistos(texto);
+                if (deles === null) return;
+                registos = fundirRegistos(_baseRegistos, registos, deles);
+                lembrarRegistosGravados(texto, deles);
+                await atualizarInterface();
+                if (!document.getElementById('opHistorico')?.classList.contains('hidden')) aplicarFiltrosHistorico();
+            }).catch(e => console.warn('⚠️ Falha ao atualizar a partir de outra aba:', e));
+        }
+
+        /** Guarda já uma cópia do texto que não se conseguiu ler (melhor esforço: gravarRegistos volta a tentar). */
+        async function guardarDadosDanificados(texto) {
+            await storageSet(STORAGE_DANIFICADOS, juntarDanificado(await storageGet(STORAGE_DANIFICADOS), texto));
+            await mostrarDadosDanificados();
+        }
+
+        async function mostrarDadosDanificados() {
+            const copias = await storageGetJSON(STORAGE_DANIFICADOS, [], Array.isArray);
+            document.getElementById('dadosDanificados')?.classList.toggle('hidden', copias.length === 0);
+        }
+
+        async function descarregarDadosDanificados() {
+            const copias = await storageGet(STORAGE_DANIFICADOS);
+            if (!copias) return;
+            const url = URL.createObjectURL(new Blob([copias], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Kanban_Dados_Danificados_${formatarDataParaInput(new Date())}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
         // Chave de controlo da migração — não é copiada para o IndexedDB,
         // fica sempre em localStorage (também não entra em CHAVES_STORAGE_APP
         // por isso: um "Limpar Tudo" não deve reabrir a porta a remigrar
@@ -3364,6 +3573,9 @@
          */
         async function migrarLocalStorageParaIndexedDB() {
             if (_storageGetLS(STORAGE_MIGRADO_IDB) === '1') return;
+            // Sem IndexedDB os dados já estão onde têm de estar: «migrar»
+            // gravava-os no localStorage e apagava-os a seguir (v4.38.0)
+            try { await abrirIndexedDB(); } catch (e) { return; }
 
             let algumaFalha = false;
             for (const chave of CHAVES_STORAGE_APP) {
@@ -3753,7 +3965,8 @@
             } else {
                 // Gravação falhou: reverter os registos deste batch em memória
                 // para não ficarem "adicionados" sem terem sido persistidos
-                registos.splice(registos.length - novos.length, novos.length);
+                const falhados = new Set(novos);
+                registos = registos.filter(r => !falhados.has(r));
             }
             await atualizarInterface();
             return gravado;
@@ -4170,6 +4383,9 @@
 
             // Painel e-ink (v4.24.0): com os registos já carregados, retoma a pasta lembrada e grava o resumo
             universoKanbans = await storageGetJSON(STORAGE_UNIVERSO, {}, v => v && typeof v === 'object' && !Array.isArray(v));
+            if (canalRegistos) canalRegistos.onmessage = atualizarDeOutraAba;
+            atualizarDeOutraAba(); // o que outra aba gravou durante o arranque
+            await mostrarDadosDanificados();
             ligarUniversoPainel();
             ligarPainelEink();
             ligarBackupPasta();   // v4.32.0: backup automático na pasta partilhada
@@ -4372,6 +4588,7 @@
                 // apagava também dados de outras páginas alojadas na mesma
                 // origem (ex.: outros projetos no mesmo GitHub Pages) — v4.11.2
                 await Promise.all(CHAVES_STORAGE_APP.map(chave => storageRemove(chave)));
+                canalRegistos?.postMessage('limpo');
                 await atualizarInterface(); await atualizarInterfaceReferencias();
                 mostrarAlerta('✅ Todos os dados foram limpos com sucesso!<br>A aplicação vai reiniciar.', 'success');
                 setTimeout(() => { location.reload(); }, 2000);
@@ -4538,13 +4755,14 @@
                     // sem UUID (folhas antigas) caem na comparação por campos (v4.30.0)
                     const uuidsExistentes = new Set(registos.map(r => r.uuid).filter(Boolean));
                     let adicionados = 0, duplicados = 0;
+                    const novos = new Set();
                     dadosExcel.forEach((linha, i) => {
                         const novoRegisto = dadosImportados[i];
                         const repetido = linha.UUID
                             ? uuidsExistentes.has(novoRegisto.uuid)
                             : validarDuplicados(novoRegisto);
                         if (repetido) { duplicados++; }
-                        else { registos.push(novoRegisto); uuidsExistentes.add(novoRegisto.uuid); adicionados++; }
+                        else { registos.push(novoRegisto); novos.add(novoRegisto); uuidsExistentes.add(novoRegisto.uuid); adicionados++; }
                     });
 
                     if (await salvarDados()) {
@@ -4555,7 +4773,7 @@
                     } else {
                         // Gravação falhou: reverter os registos importados em memória
                         // para não ficarem "adicionados" sem terem sido persistidos
-                        registos.splice(registos.length - adicionados, adicionados);
+                        registos = registos.filter(r => !novos.has(r));
                     }
                     await atualizarInterface();
 
@@ -4695,11 +4913,11 @@
 
                 const concatenar = confirm(
                     `Concatenar com os dados atuais?\n\n` +
-                    `OK = Concatenar (junta os registos do backup aos atuais, sem duplicar por UUID)\n` +
+                    `OK = Concatenar (junta os registos do backup aos atuais; o mesmo registo fica na versão mais recente)\n` +
                     `Cancelar = Substituir (os dados atuais serão APAGADOS e substituídos pelos do backup)`
                 );
 
-                let registosAdicionados = 0;
+                let registosAdicionados = 0, registosAtualizados = 0;
 
                 // Guardar estado anterior para reverter se a gravação falhar
                 // (ex.: quota esgotada) e não perder os dados atuais em memória.
@@ -4711,13 +4929,17 @@
 
                 if (concatenar) {
                     // Concatenar: juntar registos, evitando duplicados por UUID
-                    const uuidsAtuais = new Set(registos.map(r => r.uuid).filter(Boolean));
+                    // e ficando com a edição mais recente de cada registo (v4.38.0)
+                    const posicoes = new Map(registos.map((r, i) => [r.uuid, i]));
                     (backup.registos || []).forEach(r => {
                         if (!r.uuid) r.uuid = gerarUUID();
-                        if (!uuidsAtuais.has(r.uuid)) {
-                            registos.push(r);
-                            uuidsAtuais.add(r.uuid);
+                        const i = posicoes.get(r.uuid);
+                        if (i === undefined) {
+                            posicoes.set(r.uuid, registos.push(r) - 1);
                             registosAdicionados++;
+                        } else if (modificadoDepois(r.dataModificacao, registos[i].dataModificacao)) {
+                            registos[i] = r;
+                            registosAtualizados++;
                         }
                     });
 
@@ -4754,7 +4976,7 @@
                     return r;
                 });
 
-                if (await salvarDados()) {
+                if (await salvarDados({ substituir: !concatenar })) {
                     await salvarReferencias();
                     await atualizarInterface();
                     await atualizarInterfaceReferencias();
@@ -4767,6 +4989,7 @@
                         concatenar
                             ? `✅ Backup concatenado com sucesso!<br>` +
                               `<strong>Registos novos adicionados:</strong> ${registosAdicionados}<br>` +
+                              `<strong>Atualizados (edição mais recente no backup):</strong> ${registosAtualizados}<br>` +
                               `<strong>Total de registos:</strong> ${registos.length}<br>` +
                               `<strong>Kanbans:</strong> ${registos.reduce((s,r) => s + (r.qtdKanbans||1), 0)}`
                             : `✅ Backup restaurado com sucesso!<br>` +
@@ -6089,7 +6312,7 @@
                     } else {
                         // Gravação falhou: reverter em memória e manter o formulário
                         // em edição para o operador não perder nem reescrever os dados
-                        registos[index] = registoOriginal;
+                        registos = registos.map(r => r.uuid === registoOriginal.uuid ? registoOriginal : r);
                     }
                 } else {
                     mostrarAlerta('❌ Erro: Registo não encontrado', 'warning');
@@ -6130,7 +6353,7 @@
             } else {
                 // Gravação falhou: reverter em memória e manter o formulário
                 // preenchido para o operador não ter de reescrever tudo
-                registos.pop();
+                registos = registos.filter(r => r !== registo);
             }
             await atualizarInterface();
         });
@@ -6162,8 +6385,9 @@
         // Devolve true/false: os chamadores devem só anunciar sucesso e limpar
         // o formulário/estado de edição quando a gravação for confirmada,
         // caso contrário o alerta de sucesso apagava o aviso de quota (v4.11.3)
-        async function salvarDados() {
-            const resultado = await storageSetJSON(STORAGE_KEY, registos);
+        // Junta o que outra aba tenha gravado; `substituir` grava só esta lista.
+        async function salvarDados({ substituir = false } = {}) {
+            const resultado = await gravarRegistos(substituir);
             if (!resultado.ok) {
                 if (resultado.quotaExcedida) {
                     mostrarAlerta('❌ Espaço de armazenamento esgotado — o último registo NÃO foi gravado.\n\nExporte um backup em 💾 Gestão dos Dados e depois limpe os registos mais antigos antes de continuar.', 'warning');
@@ -7051,8 +7275,9 @@
         }
 
         async function carregarDados() {
+            let dados = null;
             try {
-                const dados = await storageGet(STORAGE_KEY);
+                dados = await storageGet(STORAGE_KEY);
                 if (dados) {
                     const registosCarregados = JSON.parse(dados);
 
@@ -7084,6 +7309,8 @@
                         return r;
                     });
 
+                    lembrarRegistosGravados(dados, registos);
+
                     // Salvar se houve migração
                     if (modificado) {
                         await salvarDados();
@@ -7098,11 +7325,17 @@
                 }
             } catch (e) {
                 console.error('❌ Erro ao carregar dados do localStorage:', e);
+                // Partir do zero: se os dados gravados afinal se leem, a próxima
+                // gravação junta-se a eles em vez de os dar como eliminados
+                lembrarRegistosGravados(null, []);
+                const danificado = lerListaRegistos(dados) === null;
+                if (danificado) await guardarDadosDanificados(dados);
                 if (!(await tentarRestaurarDeBackupAutomatico(e))) {
                     // Sem backup para oferecer (ou utilizador recusou): não deixar
                     // a app arrancar com `registos` num estado inválido/por definir
                     registos = [];
-                    mostrarAlerta('❌ Erro ao carregar dados: ' + e.message, 'warning');
+                    mostrarAlerta('❌ Erro ao carregar dados: ' + e.message + (danificado
+                        ? '\n\nFicou guardada uma cópia do original: 💾 Gestão dos Dados › Backup & Recuperação. Importe o último backup.' : ''), 'warning', 15000);
                     await atualizarInterface();
                 }
             }

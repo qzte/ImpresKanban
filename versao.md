@@ -4,6 +4,19 @@
 
 ---
 
+## v4.38.0 — 26 Dez 2026
+
+### 🛡️ Proteção dos dados
+
+- **Duas abas abertas já não apagam registos uma à outra.** Cada aba gravava a lista completa por cima do que a outra tivesse acrescentado. Agora, na mesma transação, lê o que está gravado e junta as duas listas (`gravarRegistos()`, `fundirRegistos()`); a outra aba atualiza-se sozinha. O mesmo registo editado nas duas fica na versão mais recente.
+- **«Gravado» só aparece depois de gravado.** A app não esperava pelo fim da transação do IndexedDB: se falhasse nessa altura (ex.: disco cheio), o registo perdia-se sem aviso. E, com o IndexedDB a funcionar, uma falha já não é desviada para o localStorage, onde nunca mais era lida.
+- **Dados danificados ficam guardados.** Se os registos não se conseguem ler ao abrir, o original é copiado antes de qualquer gravação e pode ser descarregado em Gestão dos Dados › Backup & Recuperação.
+- **Concatenar um backup fica com a edição mais recente de cada registo.** Antes ficava sempre a versão local, sem aviso. O resumo diz quantos foram atualizados.
+- **Sem IndexedDB**, a migração de dados antigos já não os apaga do localStorage.
+- **Testes:** `e2e/protecao-dados.e2e.js` e `fundirRegistos` em `test/pure-functions.test.js`.
+
+---
+
 ## v4.37.0 — 25 Dez 2026
 
 ### 📴 Excel e PDF sem internet
