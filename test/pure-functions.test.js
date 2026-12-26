@@ -617,7 +617,8 @@ test('a v5 usa as mesmas funções de junção e de datas que a app publicada', 
     const v5 = require('fs').readFileSync(require('path').join(__dirname, '..', 'v5', 'index.html'), 'utf8');
     for (const nome of ['modificadoDepois', 'fundirRegistos', 'juntarDanificado', 'lerDataExcel',
         'lerQtdKanbans', 'origensPadrao', 'obterIndiceReferencia', 'encontrarServico', 'encontrarArtigo', 'encontrarErro',
-        'textoIndicaKBPerdido', 'isTipoErroIdTagIlegivel', 'contarDuplicadosBatch', 'gerarUUID']) {
+        'textoIndicaKBPerdido', 'isTipoErroIdTagIlegivel', 'contarDuplicadosBatch', 'gerarUUID',
+        'normalizarReferencia', 'recusarDatasFuturas']) {
         assert.equal(extrairFuncao(v5, nome), extrairFuncao(lerIndexHtml(), nome), nome);
     }
 });

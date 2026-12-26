@@ -4,6 +4,21 @@
 
 ---
 
+## v4.38.4 — 26 Dez 2026
+
+### 🔒 Segurança
+
+As correções da auditoria da v5 que também faziam falta aqui. Só afetam ficheiros importados (ou versões da pasta partilhada) com valores estragados.
+
+- **Tabelas de referência estragadas** já não impedem a app de abrir, nem se já estiverem gravadas.
+- **Campos estragados num registo** (um booleano ou um objeto em vez de texto) já não bloqueiam o Histórico nem os indicadores.
+- Ao **concatenar**, um registo com data de modificação no futuro (mais de um dia) já não ganha à versão local.
+- Uma quantidade com centenas de algarismos já não chega aos totais.
+- Um serviço, artigo, origem ou erro chamado `__proto__` conta nos indicadores e no PDF como os outros.
+- **Testes:** `e2e/correcoes-4.38.4.e2e.js`.
+
+---
+
 ## v4.38.3 — 26 Dez 2026
 
 ### 🛡️ Proteção dos dados
