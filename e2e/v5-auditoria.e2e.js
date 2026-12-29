@@ -139,5 +139,5 @@ test('nomes como __proto__ contam nos indicadores e não alteram os objetos da p
     for (const id of ['gestaoTopServicos', 'gestaoTopArtigos', 'gestaoDistribuicaoOrigem', 'qualAnaliseErros']) {
         assert.match(await page.textContent('#' + id), /__proto__/, id);
     }
-    assert.match(await page.textContent('#gestaoTopServicos'), /6 \(100\.0%\)/);
+    assert.match(await page.textContent('#gestaoTopServicos'), /6 \(100,0%\)/);
 }));

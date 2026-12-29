@@ -243,16 +243,16 @@ describe('v5: editar um registo', () => {
 
 describe('v5: painel de perdas', () => {
     const regs = [
-        criarRegisto(1, { data: '2026-09-23', tipoErro: '8', timestamp: '2026-09-23T08:10:00Z' }),
-        criarRegisto(2, { data: '2026-09-21', qtdKanbans: 3 }),
-        criarRegisto(3, { data: '2026-09-01', servicoId: '202', servico: 'Pediatria', tipoErro: '8', qtdKanbans: 4 }),
-        criarRegisto(4, { data: '2026-07-01', qtdKanbans: 8 }),
+        criarRegisto(1, { data: '2026-09-23', tipoErro: '8', qtdKanbans: 10, timestamp: '2026-09-23T08:10:00Z' }),
+        criarRegisto(2, { data: '2026-09-21', qtdKanbans: 30 }),
+        criarRegisto(3, { data: '2026-09-01', servicoId: '202', servico: 'Pediatria', tipoErro: '8', qtdKanbans: 40 }),
+        criarRegisto(4, { data: '2026-07-01', qtdKanbans: 80 }),
     ];
     caso('abre nas perdas dos últimos 7 dias; em cada período o gráfico soma o total', semente(regs), async page => {
         assert.equal(await page.evaluate(() => isRegistoErroKBPerdido(registos[0])), true, '«Kanban perdido» conta');
         await page.click('#mainTabDashboards');
         assert.match(await page.textContent('.perdas-frase'), /25,0%/);
-        for (const [dias, barras, total, taxa] of [[1, 10, 1, '100,0%'], [7, 7, 4, '25,0%'], [28, 4, 8, '62,5%'], [91, 13, 16, '31,3%'], [365, 12, 16, '31,3%']]) {
+        for (const [dias, barras, total, taxa] of [[1, 10, 10, '100,0%'], [7, 7, 40, '25,0%'], [28, 4, 80, '62,5%'], [91, 13, 160, '31,3%'], [365, 12, 160, '31,3%']]) {
             await page.click(`.perdas-periodo [data-dias="${dias}"]`);
             const v = await page.locator('.mes > b').allTextContents();
             assert.deepEqual([v.length, v.reduce((s, x) => s + Number(x), 0)], [barras, total], `${dias} dias`);
