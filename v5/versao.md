@@ -4,6 +4,27 @@
 
 ---
 
+## v5.7.0 — 29 Dez 2026
+
+Revisão de design.
+
+### ✨ Novo
+- **Histórico no telemóvel**: cada registo é um bloco, com Editar e Eliminar sempre à vista
+- **Artigos Únicos** no painel Gestão, em vez de «Diversidade Artigos» (artigos ÷ registos), que descia só por haver mais registos
+
+### 🔄 Alterado
+- O período escolhido fica marcado no Operacional, na Gestão, na Qualidade e nos Relatórios. Nos Relatórios, «Mês atual» e «Ano Atual» pareciam sempre escolhidos
+- **Qualidade**: carmim só para o KB Perdido e cinzento para «Sem erro»; os outros tipos mantêm a cor quando o período muda
+- **Perdas**: em «Onde se perde mais», os serviços com menos de 10 kanbans no período ficam no fim
+- «Atividade por Dia» diz quando mostra só os últimos 40 dias com registos
+- Vírgula decimal em todos os painéis
+- «Limpar Todos os Dados» sai de junto de «Recuperar Backup» e fica numa zona própria
+- Ícones desenhados em vez de emojis nos botões do Histórico
+- No telemóvel, botões e datas do Painel com 44 px e os quatro separadores à vista
+
+### 🐛 Corrigido
+- Desligar uma origem na Gestão ou na Qualidade já não põe o número dela a 0
+
 ## v5.6.1 — 26 Dez 2026
 
 Correções da auditoria de segurança.

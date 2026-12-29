@@ -11,8 +11,8 @@
          recusado. Nos elementos usa-se data-estilo (v5.5.0). -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'none';
-        script-src 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-uuHtJCala1IYf4sgOEf29gzUyRBMTTiX9UEAXuWYgyA=' 'sha256-9eIiR19DJoH8elxqHPi4C0qck7CNaHYGNePfCAx0oZk=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
-        style-src 'sha256-R7Yejkl/PnZM846TfHfmwfeyFuXdbfaddREnR5+aWIY=';
+        script-src 'sha256-h+cbdgPaBNZjkzBHL7nlADu9kJY/o4clTg/7erZMv+Q=' 'sha256-nL5/CW0PGZOZrUSfJ9TZbv4Rm9JzGV9ZaFDRlLY8xYc=' 'sha256-PgGW73YKA7BoXQjKp50MDqYnNRfJm4/r5/MNRjOwh5I=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-g92OWuKUNr09PvT0qRUSWzlRJkmUwl3gNZ0/vRBavhU=';
+        style-src 'sha256-AqDqPjt2YFHUHnhicTAK3FQkmZkXKg9TBbQQqqNBRsQ=';
         font-src data:;
         img-src 'self' data:;
         connect-src 'none';
@@ -23,7 +23,7 @@
         manifest-src 'self';
     ">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Análise KPI - Manutenção Kanban v5.6.1</title>
+    <title>Análise KPI - Manutenção Kanban v5.7.0</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -88,8 +88,13 @@
     </script>
     <style>
         /* =====================================================
-           KANBAN KPI ANALYZER v5.6.1
+           KANBAN KPI ANALYZER v5.7.0
            Healthcare Professional Interface
+           
+           VERSÃO 5.7.0 - Revisão de design (29 Dez 2026)
+           ------------------------------------------------
+           Botões que mostram o que está escolhido, cores dos erros pelo
+              significado, Histórico em blocos no telemóvel e vírgula decimal
            
            VERSÃO 5.6.1 - Auditoria de segurança (26 Dez 2026)
            ------------------------------------------------
@@ -1684,6 +1689,53 @@
                 max-width: none;
             }
         }
+
+        /* Correções de design (v5.7.0) */
+        #tabRelatorios button[data-acao^="selecionarPeriodo"][data-estilo] { background: #2A4740 !important; color: #F4F8F6 !important; }
+        #tabRelatorios button[data-acao^="selecionarPeriodo"][data-estilo]:hover { background: #3C5A52 !important; }
+        #tabRelatorios button[data-acao^="selecionarPeriodo"][data-estilo][aria-pressed="true"] { background: #FFFFFF !important; color: var(--tinta) !important; border-color: #FFFFFF !important; }
+        button.btn-sm[data-acao*="filtroRapido"][aria-pressed="true"], button.btn-sm[data-acao*="filtroRapido"][aria-pressed="true"]:hover { background: var(--tinta) !important; color: #F4F8F6 !important; border-color: var(--tinta); }
+        .nota-grafico { margin: 0 0 .5rem; padding: 0 .5rem; font-size: .875rem; color: var(--text-secondary); }
+        .perdas-servicos .poucos { font-size: .875rem; color: var(--text-secondary); }
+        .perdas .perdas-poucos { margin: -1.75rem 0 2.5rem; max-width: none; }
+        .hist-tabela td.h-qtd { text-align: center; font-weight: 600; }
+        .h-acoes > div { display: flex; justify-content: center; gap: .375rem; }
+        .h-acoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-height: 32px; margin: 0; padding: .25rem .6rem; font-size: .875rem; white-space: nowrap; }
+        .h-acoes svg { flex: none; }
+        .h-acoes .h-editar { background: #fff; color: var(--tinta); border: 1px solid #7C8D87; }
+        .h-acoes .h-editar:hover { background: #EEF2F0; }
+        .h-acoes .h-apagar { background: #fff; color: var(--accent-danger); border: 1px solid var(--accent-danger); }
+        .h-acoes .h-apagar:hover { background: var(--accent-danger); color: #fff; }
+        .zona-apagar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+        .zona-apagar h3 { margin: 0 0 .25rem; font-size: 1.125rem; }
+        .zona-apagar p { margin: 0; color: var(--text-secondary); }
+        .zona-apagar .btn { min-height: 44px; }
+
+        @media (max-width: 768px) {
+            /* Cada registo do Histórico é um bloco: nada fica fora do ecrã */
+            .hist-tabela, .hist-tabela tbody { display: block; }
+            .hist-tabela thead { display: none; }
+            .hist-tabela tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem 1rem; padding: 1rem; border-bottom: 1px solid var(--border); }
+            .hist-tabela td { display: block; width: auto; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+            .hist-tabela td[data-nome]::before { content: attr(data-nome); display: block; font-size: .875rem; font-weight: 400; color: var(--text-secondary); }
+            .hist-tabela .h-data { order: 1; font-weight: 700; }
+            .hist-tabela .h-origem { order: 2; text-align: right; }
+            .hist-tabela .h-largo { order: 3; grid-column: 1 / -1; }
+            .hist-tabela .h-erro { order: 4; }
+            .hist-tabela td.h-qtd { order: 5; text-align: left; }
+            .hist-tabela .h-tag { order: 6; }
+            .hist-tabela .h-arm { order: 7; }
+            .hist-tabela .h-util { order: 8; align-self: center; color: var(--text-secondary); }
+            .hist-tabela .h-acoes { order: 9; }
+            .h-acoes > div { justify-content: flex-end; }
+            .h-acoes .btn { flex: none; width: auto; min-height: 44px; min-width: 44px; }
+
+            /* Alvos de toque de 44px e os quatro separadores do Painel à vista */
+            button.btn-sm[data-acao*="filtroRapido"], #tabDashboards button[data-acao*="Filtro"], #tabDashboards input[type="date"] { min-height: 44px; }
+            #tabDashboards [role="tablist"] { gap: 0 !important; justify-content: space-between; }
+            .dashboard-tab { min-height: 44px; padding: .6rem .35rem !important; }
+            .zona-apagar .btn { width: 100%; }
+        }
     </style>
     
     <!-- SCRIPT CRÍTICO: Funções de Navegação (carregadas PRIMEIRO) -->
@@ -1705,7 +1757,7 @@
         // ==========================================
         // VERSÃO DA APLICAÇÃO (ATUALIZAR APENAS AQUI!)
         // ==========================================
-        const APP_VERSION = '5.6.1';
+        const APP_VERSION = '5.7.0';
         
         // Atualizar título da página
         document.title = `Análise KPI - Manutenção Kanban v${APP_VERSION}`;
@@ -1879,7 +1931,7 @@
             </div>
             <div class="cabecalho-estado">
                 <span id="cabecalhoBackup"></span>
-                <span id="appVersionDisplay" class="version">v5.6.1</span>
+                <span id="appVersionDisplay" class="version">v5.7.0</span>
             </div>
         </div>
     </header>
@@ -2176,7 +2228,7 @@
 
                 <!-- Tabela de Registos -->
                 <div class="table-container">
-                    <table>
+                    <table class="hist-tabela">
                         <thead>
                             <tr>
                                 <th scope="col">Data</th>
@@ -2441,8 +2493,8 @@
                         <div class="stat-label">Média Diária</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-value" id="gestaoDiversidade">0%</div>
-                        <div class="stat-label">Diversidade Artigos</div>
+                        <div class="stat-value" id="gestaoArtigosUnicos">0</div>
+                        <div class="stat-label">Artigos Únicos</div>
                     </div>
                 </div>
 
@@ -2672,21 +2724,21 @@
                                 <div role="group" aria-label="Mês do briefing" data-estilo="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm);">
                                     <button 
                                         class="btn" 
-                                        data-acao="selecionarPeriodoMensal" data-arg="anterior"
+                                        data-acao="selecionarPeriodoMensal" data-arg="anterior" aria-pressed="false"
                                         data-estilo="background: rgba(255,255,255,0.25); color: white; border: 2px solid rgba(255,255,255,0.5); font-weight: 600; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
                                         Mês anterior
                                     </button>
                                     <button 
                                         class="btn" 
-                                        data-acao="selecionarPeriodoMensal" data-arg="atual"
-                                        data-estilo="background: white; color: var(--accent-primary); border: 2px solid white; font-weight: 700; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
+                                        data-acao="selecionarPeriodoMensal" data-arg="atual" aria-pressed="false"
+                                        data-estilo="background: rgba(255,255,255,0.25); color: white; border: 2px solid rgba(255,255,255,0.5); font-weight: 600; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
                                         Mês atual
                                     </button>
                                 </div>
                             </div>
                             
                             <!-- Info do período selecionado -->
-                            <div id="infoMensalSelecionado" data-estilo="background: rgba(255,255,255,0.15); padding: var(--space-sm); border-radius: var(--radius-sm); margin-bottom: var(--space-md); text-align: center; min-height: 50px; display: flex; align-items: center; justify-content: center;">
+                            <div id="infoMensalSelecionado" data-estilo="background: rgba(255,255,255,0.15); padding: var(--space-sm); border-radius: var(--radius-sm); margin-bottom: var(--space-md); text-align: center; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
                                 <div data-estilo="color: white; font-size: 0.85rem; opacity: 0.9;">
                                     <em>Selecione um período acima</em>
                                 </div>
@@ -2729,21 +2781,21 @@
                                 <div role="group" aria-label="Ano do briefing" data-estilo="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm);">
                                     <button 
                                         class="btn" 
-                                        data-acao="selecionarPeriodoAnual" data-arg="anterior"
+                                        data-acao="selecionarPeriodoAnual" data-arg="anterior" aria-pressed="false"
                                         data-estilo="background: rgba(255,255,255,0.25); color: white; border: 2px solid rgba(255,255,255,0.5); font-weight: 600; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
                                         Ano Anterior
                                     </button>
                                     <button 
                                         class="btn" 
-                                        data-acao="selecionarPeriodoAnual" data-arg="atual"
-                                        data-estilo="background: white; color: #7C3AED; border: 2px solid white; font-weight: 700; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
+                                        data-acao="selecionarPeriodoAnual" data-arg="atual" aria-pressed="false"
+                                        data-estilo="background: rgba(255,255,255,0.25); color: white; border: 2px solid rgba(255,255,255,0.5); font-weight: 600; padding: 0.75rem; transition: all 0.2s; font-size: 0.9rem;">
                                         Ano Atual
                                     </button>
                                 </div>
                             </div>
                             
                             <!-- Info do período selecionado -->
-                            <div id="infoAnualSelecionado" data-estilo="background: rgba(255,255,255,0.15); padding: var(--space-sm); border-radius: var(--radius-sm); margin-bottom: var(--space-md); text-align: center; min-height: 50px; display: flex; align-items: center; justify-content: center;">
+                            <div id="infoAnualSelecionado" data-estilo="background: rgba(255,255,255,0.15); padding: var(--space-sm); border-radius: var(--radius-sm); margin-bottom: var(--space-md); text-align: center; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
                                 <div data-estilo="color: white; font-size: 0.85rem; opacity: 0.9;">
                                     <em>Selecione um período acima</em>
                                 </div>
@@ -3011,12 +3063,17 @@
                             Recuperar Backup
                         </button>
                         <input type="file" id="fileBackup" accept=".json,.xlsx,.xls" data-estilo="display: none;" data-ao-mudar="importarBackup" data-com-evento>
-                        
-                        <button class="btn btn-danger" data-acao="limparTodosDados" id="btnLimpar">
-                            Limpar Todos os Dados
-                        </button>
                     </div>
                 </div>
+            </div>
+
+            <!-- Longe de «Recuperar Backup»: um clique ao lado não pode ser apagar tudo (v5.7.0) -->
+            <div class="zona-apagar">
+                <div>
+                    <h3>Apagar tudo</h3>
+                    <p>Apaga deste browser os registos e as referências. Não se pode desfazer: faça antes um backup.</p>
+                </div>
+                <button class="btn btn-danger" data-acao="limparTodosDados" id="btnLimpar">Limpar Todos os Dados</button>
             </div>
         </div>
 
@@ -3653,6 +3710,7 @@
         const FOLHA_HOJE_MAX = 50;
 
         const corpoFolha = (modo = folhaModo) => document.getElementById(modo === 'artigos' ? 'folhaLinhasArtigos' : 'folhaLinhasServicos');
+        const decimal = (n, casas = 1) => Number(n).toLocaleString('pt-PT', { minimumFractionDigits: casas, maximumFractionDigits: casas });
         const plural = (n, um, muitos) => `${n.toLocaleString('pt-PT')} ${n === 1 ? um : muitos}`;
 
         // O que cada modo procura nas referências, com os mesmos nomes de campos
@@ -7240,9 +7298,28 @@
             return { dataInicio, dataFim };
         }
 
+        /** Deixa marcado, no grupo de botões de uma ação, só o que está em vigor (v5.7.0) */
+        function marcarBotaoEscolhido(acao, arg) {
+            document.querySelectorAll(`button[data-acao="${acao}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.arg === arg));
+        }
+
+        // Atalho clicado em cada painel: a 1 de janeiro, «Hoje», «Este Mês» e «Este Ano» são o mesmo intervalo
+        const atalhoClicado = {};
+
+        /** Marca o atalho que corresponde às datas em vigor, também quando foram escritas à mão (v5.7.0) */
+        function marcarAtalhoPeriodo(acao, inicio, fim) {
+            const corresponde = tipo => {
+                const i = tipo && calcularIntervaloDataRapido(tipo);
+                return i && formatarDataParaInput(i.dataInicio) === inicio && formatarDataParaInput(i.dataFim) === fim;
+            };
+            const tipos = [...document.querySelectorAll(`button[data-acao="${acao}"]`)].map(b => b.dataset.arg);
+            marcarBotaoEscolhido(acao, [atalhoClicado[acao], ...tipos].find(corresponde));
+        }
+
         function filtroRapido(tipo) {
             const intervalo = calcularIntervaloDataRapido(tipo);
             if (!intervalo) return;
+            atalhoClicado.filtroRapido = tipo;
 
             document.getElementById('opDataInicio').value = formatarDataParaInput(intervalo.dataInicio);
             document.getElementById('opDataFim').value = formatarDataParaInput(intervalo.dataFim);
@@ -7310,6 +7387,9 @@
                 document.getElementById('opLabelServicos').textContent = 'Serviços Hoje';
             }
 
+            const hojeISO = formatarDataParaInput(new Date());
+            marcarAtalhoPeriodo('filtroRapido', opDataInicio || hojeISO, opDataFim || hojeISO);
+
             // Mostrar info do período
             setInnerHTML('opPeriodoInfo', `
                 <strong>${periodoTexto}</strong> | 
@@ -7320,7 +7400,7 @@
             const totalRegistos = registosFiltrados.length;
             const totalKanbans = registosFiltrados.reduce((sum, r) => sum + (r.qtdKanbans || 1), 0);
             const servicosAtivos = new Set(registosFiltrados.map(r => r.servicoId)).size;
-            const mediaKanbans = totalRegistos > 0 ? (totalKanbans / totalRegistos).toFixed(2) : 0;
+            const mediaKanbans = totalRegistos > 0 ? decimal(totalKanbans / totalRegistos, 2) : 0;
             
             document.getElementById('opRegistosHoje').textContent = totalRegistos;
             document.getElementById('opKanbansHoje').textContent = totalKanbans;
@@ -7460,7 +7540,8 @@
             });
 
             // v4.9.13: limitar aos últimos 40 dias com registos (evita gráfico ilegível em períodos longos)
-            const diasOrdenados = Object.entries(porDia).sort((a, b) => a[0].localeCompare(b[0])).slice(-40);
+            const diasComRegistos = Object.entries(porDia).sort((a, b) => a[0].localeCompare(b[0]));
+            const diasOrdenados = diasComRegistos.slice(-40);
 
             if (diasOrdenados.length > 0) {
                 const maxDia = Math.max(...diasOrdenados.map(([d,c]) => Math.max(c, kbPorDia[d]||0)), 1);
@@ -7487,7 +7568,7 @@
                 const fontSizeSem = grupoWidthPx < 36 ? '0.55rem' : '0.65rem';
                 const fontSizeVal = grupoWidthPx < 36 ? '0.6rem'  : '0.68rem';
 
-                let htmlDias = `
+                let htmlDias = `${diasComRegistos.length > 40 ? `<p class="nota-grafico">Só os últimos 40 dias com registos, de ${diasComRegistos.length} no período.</p>` : ''}
                     <div data-estilo="display:flex;gap:0.4rem;align-items:center;margin-bottom:0.5rem;padding:0 0.5rem;flex-wrap:wrap;">
                         <span data-estilo="display:inline-flex;align-items:center;gap:0.3rem;font-size:0.78rem;font-weight:600;color:#1F5FA8;">
                             <span data-estilo="width:12px;height:12px;border-radius:3px;background:#1F5FA8;display:inline-block;"></span>Registos
@@ -7665,6 +7746,7 @@
         function filtroRapidoGestao(tipo) {
             const intervalo = calcularIntervaloDataRapido(tipo);
             if (!intervalo) return;
+            atalhoClicado.filtroRapidoGestao = tipo;
 
             document.getElementById('gestaoDataInicio').value = formatarDataParaInput(intervalo.dataInicio);
             document.getElementById('gestaoDataFim').value = formatarDataParaInput(intervalo.dataFim);
@@ -7874,6 +7956,12 @@
             
             debugLog('   Após filtro data:', registosFiltrados.length);
 
+            // Os botões de origem contam o período todo: desligar uma origem não a põe a 0 (v5.7.0)
+            const origensConhecidas = new Set(obterOrigensAtivas().map(o => normalizarOrigem(o.Nome)));
+            const registosNoPeriodo = registos.filter(r => origensConhecidas.has(normalizarOrigem(r.origem || ''))
+                && (!gestaoDataInicio || !gestaoDataFim || (r.data >= gestaoDataInicio && r.data <= gestaoDataFim)));
+
+            marcarAtalhoPeriodo('filtroRapidoGestao', gestaoDataInicio, gestaoDataFim);
             setInnerHTML('gestaoPeriodoInfo', `
                 <strong>${periodoTexto}</strong> | 
                 ${registosFiltrados.length} registos encontrados
@@ -7885,21 +7973,20 @@
             
             // Calcular média diária
             const datasUnicas = [...new Set(registosFiltrados.map(r => r.data))];
-            const mediaDiaria = datasUnicas.length > 0 ? (totalRegistos / datasUnicas.length).toFixed(1) : 0;
+            const mediaDiaria = datasUnicas.length > 0 ? decimal(totalRegistos / datasUnicas.length) : 0;
             
-            // Diversidade de artigos
+            // Artigos diferentes no período
             const artigosUnicos = new Set(registosFiltrados.map(r => r.artigo)).size;
-            const diversidade = totalRegistos > 0 ? ((artigosUnicos / totalRegistos) * 100).toFixed(0) : 0;
             
             const elTotalRegistos = document.getElementById('gestaoTotalRegistos');
             const elTotalKanbans = document.getElementById('gestaoTotalKanbans');
             const elMediaDiaria = document.getElementById('gestaoMediaDiaria');
-            const elDiversidade = document.getElementById('gestaoDiversidade');
+            const elArtigosUnicos = document.getElementById('gestaoArtigosUnicos');
             
             if (elTotalRegistos) elTotalRegistos.textContent = totalRegistos;
             if (elTotalKanbans) elTotalKanbans.textContent = totalKanbans;
             if (elMediaDiaria) elMediaDiaria.textContent = mediaDiaria;
-            if (elDiversidade) elDiversidade.textContent = diversidade + '%';
+            if (elArtigosUnicos) elArtigosUnicos.textContent = artigosUnicos;
             
             // Top 10 Serviços
             const servicosMap = Object.create(null);
@@ -7921,7 +8008,7 @@
                     <div>
                         <div data-estilo="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
                             <span data-estilo="font-size: 0.875rem; font-weight: 500;">${idx + 1}. ${escapeHTML(servico)}</span>
-                            <span data-estilo="font-size: 0.875rem; font-weight: 600; color: var(--accent-primary);">${data.kanbans} (${pct}%)</span>
+                            <span data-estilo="font-size: 0.875rem; font-weight: 600; color: var(--accent-primary);">${data.kanbans} (${decimal(pct)}%)</span>
                         </div>
                         <div data-estilo="width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;">
                             <div data-estilo="width: ${pct}%; height: 100%; background: var(--accent-primary);"></div>
@@ -7951,7 +8038,7 @@
                     <div data-estilo="padding: 0.75rem; background: var(--bg-card); border-radius: var(--radius-md); border-left: 4px solid ${corOrigem};">
                         <div data-estilo="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
                             <span data-estilo="font-weight: 600; color: var(--text-primary);">${escapeHTML(origem)}</span>
-                            <span data-estilo="font-weight: 600; color: ${corOrigem};">${pct}%</span>
+                            <span data-estilo="font-weight: 600; color: ${corOrigem};">${decimal(pct)}%</span>
                         </div>
                         <div data-estilo="font-size: 0.8125rem; color: var(--text-secondary);">
                             ${data.count} registos • ${data.kanbans} kanbans
@@ -8048,8 +8135,7 @@
             setInnerHTML('gestaoTopArtigos', htmlArtigos);
             debugLog('   ✅ Top 10 Artigos atualizado');
             
-            // Atualizar contadores de origem com registos filtrados
-            atualizarContagemOrigens(registosFiltrados);
+            atualizarContagemOrigens(registosNoPeriodo);
         }
 
         // ==========================================
@@ -8059,6 +8145,7 @@
         function filtroRapidoQualidade(tipo) {
             const intervalo = calcularIntervaloDataRapido(tipo);
             if (!intervalo) return;
+            atalhoClicado.filtroRapidoQualidade = tipo;
 
             document.getElementById('qualDataInicio').value = formatarDataParaInput(intervalo.dataInicio);
             document.getElementById('qualDataFim').value = formatarDataParaInput(intervalo.dataFim);
@@ -8259,6 +8346,8 @@
                 if (labelRegistosPeriodo) labelRegistosPeriodo.textContent = 'Total de Registos';
             }
 
+            const registosNoPeriodo = registosFiltrados; // para os botões de origem (v5.7.0)
+
             // APLICAR FILTRO DE ORIGEM (dinâmico usando tOrigem)
             const totalOrigensAtivas = obterOrigensAtivas().length;
             if (qualidadeOrigensAtivas.size === 0) {
@@ -8272,6 +8361,7 @@
                 });
             }
 
+            marcarAtalhoPeriodo('filtroRapidoQualidade', qualDataInicio, qualDataFim);
             setInnerHTML('qualPeriodoInfo', `
                 <strong>${periodoTexto}</strong> | 
                 ${registosFiltrados.length} registos encontrados
@@ -8283,13 +8373,13 @@
             const comTag = registosFiltrados.filter(r => r.idTag && r.idTag.trim()).length;
             const taxaTags = totalRegistos > 0 ? ((comTag / totalRegistos) * 100).toFixed(1) : 0;
             const elTaxaIDTags = document.getElementById('qualTaxaIDTags');
-            if (elTaxaIDTags) elTaxaIDTags.textContent = taxaTags + '%';
+            if (elTaxaIDTags) elTaxaIDTags.textContent = decimal(taxaTags) + '%';
             
             // Taxa de Observações
             const comObs = registosFiltrados.filter(r => r.obs && r.obs.trim()).length;
             const taxaObs = totalRegistos > 0 ? ((comObs / totalRegistos) * 100).toFixed(1) : 0;
             const elTaxaObs = document.getElementById('qualTaxaObs');
-            if (elTaxaObs) elTaxaObs.textContent = taxaObs + '%';
+            if (elTaxaObs) elTaxaObs.textContent = decimal(taxaObs) + '%';
             
             // Total de registos no período (substitui lógica de anomalias)
             const elRegistosPeriodo = document.getElementById('qualRegistosPeriodo');
@@ -8315,7 +8405,7 @@
             const alertaTagsText = document.getElementById('qualAlertaTagsText');
             if (parseFloat(taxaTags) < 50) {
                 if (alertaTags) alertaTags.classList.remove('hidden');
-                if (alertaTagsText) alertaTagsText.textContent = `Apenas ${taxaTags}% dos registos têm ID Tag. Recomenda-se aumentar para melhor rastreabilidade.`;
+                if (alertaTagsText) alertaTagsText.textContent = `Apenas ${decimal(taxaTags)}% dos registos têm ID Tag. Recomenda-se aumentar para melhor rastreabilidade.`;
             } else {
                 if (alertaTags) alertaTags.classList.add('hidden');
             }
@@ -8324,7 +8414,7 @@
             const alertaObsText = document.getElementById('qualAlertaObsText');
             if (parseFloat(taxaObs) < 80) {
                 if (alertaObs) alertaObs.classList.remove('hidden');
-                if (alertaObsText) alertaObsText.textContent = `${taxaObs}% dos registos têm observações preenchidas. Melhorar documentação ajuda na análise.`;
+                if (alertaObsText) alertaObsText.textContent = `${decimal(taxaObs)}% dos registos têm observações preenchidas. Melhorar documentação ajuda na análise.`;
             } else {
                 if (alertaObs) alertaObs.classList.add('hidden');
             }
@@ -8336,12 +8426,12 @@
                     <div data-estilo="padding: 0.75rem; background: var(--bg-card); border-radius: var(--radius-md); border-left: 4px solid var(--accent-success);">
                         <div data-estilo="font-weight: 600; margin-bottom: 0.25rem;">Com ID Tag</div>
                         <div data-estilo="font-size: 1.5rem; font-weight: 700; color: var(--accent-success);">${comTag}</div>
-                        <div data-estilo="font-size: 0.75rem; color: var(--text-muted);">${taxaTags}% do total</div>
+                        <div data-estilo="font-size: 0.75rem; color: var(--text-muted);">${decimal(taxaTags)}% do total</div>
                     </div>
                     <div data-estilo="padding: 0.75rem; background: var(--bg-card); border-radius: var(--radius-md); border-left: 4px solid var(--accent-warning);">
                         <div data-estilo="font-weight: 600; margin-bottom: 0.25rem;">Sem ID Tag</div>
                         <div data-estilo="font-size: 1.5rem; font-weight: 700; color: var(--accent-warning);">${semTag}</div>
-                        <div data-estilo="font-size: 0.75rem; color: var(--text-muted);">${(100 - parseFloat(taxaTags)).toFixed(1)}% do total</div>
+                        <div data-estilo="font-size: 0.75rem; color: var(--text-muted);">${decimal(100 - parseFloat(taxaTags))}% do total</div>
                     </div>
                 </div>
             `;
@@ -8363,14 +8453,18 @@
                 .sort((a, b) => b[1].count - a[1].count)
                 .slice(0, 5); // Top 5 para o gráfico
             
-            // Cores para os diferentes tipos de erro (escopo global)
-            const cores = [
-                '#A8123E', // vermelho
-                '#8A4B00', // laranja
-                '#1F5FA8', // âmbar
-                '#0B6B4F', // amarelo
-                '#4E605B'  // lime
-            ];
+            // Carmim é só para as perdas e cinzento para «Sem erro». Os outros tipos têm a cor da sua
+            // posição em T_Erros, para não mudarem de cor com o período (v5.7.0)
+            const cores = ['#1F5FA8', '#8A4B00', '#0B6B4F', '#5B3E8C', '#17302B'];
+            const coresUsadas = new Set();
+            const corDoErro = (codigo, descricao) => {
+                if (isRegistoErroKBPerdido({ tipoErro: codigo })) return '#A8123E';
+                if (/^sem erros?$/i.test(String(descricao || '').trim())) return '#5F706A';
+                const posicao = Math.max(tErros.indexOf(encontrarErro(codigo)), 0);
+                const cor = cores.map((_, i) => cores[(posicao + i) % cores.length]).find(c => !coresUsadas.has(c));
+                coresUsadas.add(cor);
+                return cor;
+            };
             
             // Calcular total de erros (escopo global)
             const totalErros = Object.values(errosMap).reduce((sum, data) => sum + data.count, 0);
@@ -8391,7 +8485,7 @@
                         count: data.count,
                         kanbans: data.kanbans,
                         percentagem: parseFloat(percentagem),
-                        cor: cores[idx % cores.length]
+                        cor: corDoErro(codigo, descricao)
                     };
                 });
 
@@ -8421,7 +8515,7 @@
                                 opacity="0.9"
                                 data-estilo="cursor:pointer; transition: opacity 0.2s;"
                                 data-acao="abrirDetalheErro" data-args="[${idx}]"
-                                title="${escapeHTML(erro.descricao)}: ${erro.count} registos (${erro.percentagem}%) — clique para detalhes"/>`;
+                                title="${escapeHTML(erro.descricao)}: ${erro.count} registos (${decimal(erro.percentagem)}%) — clique para detalhes"/>`;
                     offset += dashArray;
                 });
                 
@@ -8456,7 +8550,7 @@
                                 </div>
                                 <div data-estilo="text-align: right; margin-left: 1rem;">
                                     <div data-estilo="font-size: 1.5rem; font-weight: 700; color: ${erro.cor};">
-                                        ${erro.percentagem}%
+                                        ${decimal(erro.percentagem)}%
                                     </div>
                                 </div>
                             </div>
@@ -8517,7 +8611,7 @@
                             <div data-estilo="background: var(--bg-card); border-radius: var(--radius-md); padding: 0.9rem 1rem; border-left: 5px solid ${cor};">
                                 <div data-estilo="display: flex; justify-content: space-between; gap: var(--space-md); align-items: baseline; margin-bottom: 0.5rem;">
                                     <div data-estilo="font-weight: 700; color: var(--text-primary); text-transform: capitalize;">${escapeHTML(estado.label)}</div>
-                                    <div data-estilo="font-size: 1.35rem; font-weight: 800; color: ${cor};">${percentagem}%</div>
+                                    <div data-estilo="font-size: 1.35rem; font-weight: 800; color: ${cor};">${decimal(percentagem)}%</div>
                                 </div>
                                 <div data-estilo="height: 12px; background: var(--bg-secondary); border-radius: 999px; overflow: hidden; border: 1px solid var(--border);">
                                     <div data-estilo="height: 100%; width: ${percentagem}%; background: linear-gradient(90deg, ${cor}, ${cor}cc); border-radius: 999px;"></div>
@@ -8540,8 +8634,7 @@
             window._qualRegistosFiltrados = registosFiltrados;
             setInnerHTML('qualAnaliseErros', htmlErros);
             
-            // Atualizar contadores de origem com registos filtrados
-            atualizarContagemOrigensQualidade(registosFiltrados);
+            atualizarContagemOrigensQualidade(registosNoPeriodo);
         }
         
         // ==========================================
@@ -8552,6 +8645,7 @@
         // - Perda repetida: o mesmo artigo perdido 2 ou mais vezes no mesmo serviço
         // ==========================================
         let perdasDias = 7;
+        const MIN_KANBANS_TAXA = 10; // abaixo disto, a taxa de um serviço diz pouco
 
         window.mudarPeriodoPerdas = function(dias) {
             perdasDias = dias;
@@ -8641,8 +8735,10 @@
                 repetidas.set(c, p);
             });
             const piores = [...servicos.values()].filter(s => s.perda > 0).map(s => ({ ...s, taxa: s.perda / s.total * 100 }))
-                .sort((a, b) => b.taxa - a.taxa || b.perda - a.perda).slice(0, 8);
-            const pior = Math.max(...piores.map(s => s.taxa), 1);
+                // 3 perdidos em 3 dão 100% e passavam à frente de 13 em 76: com poucos kanbans, a taxa vai para o fim (v5.7.0)
+                .map(s => ({ ...s, poucos: s.total < MIN_KANBANS_TAXA }))
+                .sort((a, b) => a.poucos - b.poucos || b.taxa - a.taxa || b.perda - a.perda).slice(0, 8);
+            const pior = Math.max(...piores.filter(s => !s.poucos).map(s => s.taxa), 1);
             const rep = [...repetidas.values()].filter(p => p.vezes > 1).sort((a, b) => b.vezes - a.vezes);
 
             el.innerHTML = `<div class="perdas">
@@ -8659,7 +8755,8 @@
                 </div>
                 <h4>Onde se perde mais</h4>
                 <table class="perdas-servicos"><thead><tr><th scope="col">Serviço</th><th scope="col" class="num">Impressos</th><th scope="col" class="num">Perdidos</th><th scope="col" class="num">Taxa</th><th scope="col" class="barra"><span class="so-leitor">Taxa em barra</span></th></tr></thead>
-                <tbody>${piores.map(s => `<tr><td>${escapeHTML(s.nome)}</td><td class="num">${n0(s.total)}</td><td class="num">${n0(s.perda)}</td><td class="num"><strong>${n1(s.taxa)}%</strong></td><td class="barra"><div aria-hidden="true" data-estilo="width:${s.taxa / pior * 100}%"></div></td></tr>`).join('') || '<tr><td colspan="5">Sem perdas neste período.</td></tr>'}</tbody></table>
+                <tbody>${piores.map(s => `<tr><td>${escapeHTML(s.nome)}</td><td class="num">${n0(s.total)}</td><td class="num">${n0(s.perda)}</td><td class="num"><strong>${n1(s.taxa)}%</strong></td><td class="barra">${s.poucos ? '<span class="poucos">poucos kanbans</span>' : `<div aria-hidden="true" data-estilo="width:${s.taxa / pior * 100}%"></div>`}</td></tr>`).join('') || '<tr><td colspan="5">Sem perdas neste período.</td></tr>'}</tbody></table>
+                ${piores.some(s => s.poucos) ? `<p class="perdas-nota perdas-poucos">Os serviços com menos de ${MIN_KANBANS_TAXA} kanbans no período ficam no fim: com tão poucos, a taxa diz pouco.</p>` : ''}
                 <div class="perdas-baixo">
                     <div>
                         <h4>Onde estavam antes de se perderem</h4>
@@ -9267,7 +9364,7 @@
             if (filtrados.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="10" data-estilo="text-align: center; padding: 2rem; color: var(--text-muted);">
+                        <td colspan="10" class="h-largo" data-estilo="text-align: center; padding: 2rem; color: var(--text-muted);">
                             Nenhum registo encontrado com os filtros aplicados
                         </td>
                     </tr>
@@ -9284,23 +9381,23 @@
                 const data = escapeHTML(formatarData(registo.data));
                 const descricao = `registo de ${data}, ${escapeHTML(registo.servico)}, ${escapeHTML(registo.artigoDescricao)}`;
                 return `<tr aria-rowindex="${indice}">
-                        <td>${data}</td>
-                        <td>${escapeHTML(registo.utilizadorNome || registo.utilizadorUUID?.substring(0,8) || 'N/A')}</td>
-                        <td>${escapeHTML(registo.servico)}<br><small data-estilo="color: var(--text-muted);">${escapeHTML(registo.servicoId)}</small></td>
-                        <td>${escapeHTML(registo.artigoDescricao)}<br><small data-estilo="color: var(--text-muted);">${escapeHTML(registo.artigo)}</small></td>
-                        <td>${escapeHTML(registo.idTag || 'N/A')}</td>
-                        <td>${escapeHTML(registo.armazem)}</td>
-                        <td><span class="badge" data-estilo="${estiloBadgeOrigem(registo.origem)}">${escapeHTML(registo.origem)}</span></td>
-                        <td data-estilo="text-align: center; font-weight: 600;">${escapeHTML(registo.qtdKanbans || 1)}</td>
-                        <td title="${erro}">${erro}</td>
-                        <td>
-                            <button data-acao="editarRegisto" data-arg="${uuid}" class="btn btn-sm" data-estilo="padding: 0.25rem 0.5rem; font-size: 0.8rem; margin-right: 0.25rem;" aria-label="Editar ${descricao}">
-                                ✏️ Editar
+                        <td class="h-data">${data}</td>
+                        <td class="h-util">${escapeHTML(registo.utilizadorNome || registo.utilizadorUUID?.substring(0,8) || 'N/A')}</td>
+                        <td class="h-largo">${escapeHTML(registo.servico)}<br><small data-estilo="color: var(--text-muted);">${escapeHTML(registo.servicoId)}</small></td>
+                        <td class="h-largo">${escapeHTML(registo.artigoDescricao)}<br><small data-estilo="color: var(--text-muted);">${escapeHTML(registo.artigo)}</small></td>
+                        <td class="h-tag" data-nome="ID Tag">${escapeHTML(registo.idTag || 'N/A')}</td>
+                        <td class="h-arm" data-nome="Armazém">${escapeHTML(registo.armazem)}</td>
+                        <td class="h-origem"><span class="badge" data-estilo="${estiloBadgeOrigem(registo.origem)}">${escapeHTML(registo.origem)}</span></td>
+                        <td class="h-qtd" data-nome="Kanbans">${escapeHTML(registo.qtdKanbans || 1)}</td>
+                        <td class="h-erro" data-nome="Tipo de erro" title="${erro}">${erro}</td>
+                        <td class="h-acoes"><div>
+                            <button data-acao="editarRegisto" data-arg="${uuid}" class="btn btn-sm h-editar" aria-label="Editar ${descricao}">
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"></path></svg>Editar
                             </button>
-                            <button data-acao="eliminarRegisto" data-arg="${uuid}" class="btn btn-sm" data-estilo="padding: 0.25rem 0.5rem; font-size: 0.8rem; background: var(--accent-error);" aria-label="Eliminar ${descricao}">
-                                🗑️
+                            <button data-acao="eliminarRegisto" data-arg="${uuid}" class="btn btn-sm h-apagar" title="Eliminar" aria-label="Eliminar ${descricao}">
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"></path></svg>
                             </button>
-                        </td>
+                        </div></td>
                     </tr>`;
             });
             
@@ -9375,6 +9472,7 @@
             mesNome = meses[mes];
             
             periodoMensalSelecionado = { mes, ano, tipo, mesNome };
+            marcarBotaoEscolhido('selecionarPeriodoMensal', tipo);
             
             // Atualizar UI
             const infoDiv = document.getElementById('infoMensalSelecionado');
@@ -9386,7 +9484,7 @@
                         ${mesNome} de ${ano}
                     </div>
                     <div data-estilo="color: rgba(255,255,255,0.8); font-size: 0.75rem; margin-top: 0.25rem;">
-                        Periodo selecionado
+                        Período selecionado
                     </div>
                 `;
             }
@@ -9413,6 +9511,7 @@
             }
             
             periodoAnualSelecionado = { ano, tipo };
+            marcarBotaoEscolhido('selecionarPeriodoAnual', tipo);
             
             // Atualizar UI
             const infoDiv = document.getElementById('infoAnualSelecionado');
@@ -9424,7 +9523,7 @@
                         Ano ${ano}
                     </div>
                     <div data-estilo="color: rgba(255,255,255,0.8); font-size: 0.75rem; margin-top: 0.25rem;">
-                        Periodo selecionado
+                        Período selecionado
                     </div>
                 `;
             }
@@ -10082,12 +10181,17 @@
 
 
         /* =====================================================
-         * KANBAN KPI ANALYZER v5.6.1
+         * KANBAN KPI ANALYZER v5.7.0
          * =====================================================
          * 
-         * Data: 26 de Dezembro de 2026
+         * Data: 29 de Dezembro de 2026
          * 🎨 Design: Medical Brutalist - Profissional e Distinto
          * 🔒 Segurança: XSS Protection com escapeHTML()
+         * 
+         * CHANGELOG v5.7.0 (Revisão de design):
+         * - 🎨 marcarAtalhoPeriodo(), marcarBotaoEscolhido(): o período em vigor
+         *   fica marcado; corDoErro(): carmim só para as perdas
+         * - 📱 Histórico em blocos no telemóvel; alvos de toque de 44px
          * 
          * CHANGELOG v5.6.1 (Auditoria de segurança):
          * - 🛡️ backupPasta.largar(): limpar os dados não mexe no backup da pasta
